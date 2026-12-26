@@ -27,7 +27,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canEdit) {
         redirect(route_url('admin_prov/sdm'));
     } elseif (($_POST['action'] ?? '') === 'toggle_status') {
         $uid = (int) ($_POST['id'] ?? 0);
-        $targetStatus = (($_POST['target_status'] ?? '') === 'AKTIF') ? 'AKTIF' : 'TIDAK_AKTIF_ALUMNI';
+        $allowedTarget = ['AKTIF', 'TIDAK_AKTIF_ALUMNI', 'CUTI', 'DIBEKUKAN'];
+        $targetStatus = in_array(($_POST['target_status'] ?? ''), $allowedTarget, true)
+            ? $_POST['target_status']
+            : 'TIDAK_AKTIF_ALUMNI';
+        $alasanKat = trim((string) ($_POST['alasan_kategori'] ?? ''));
+        $alasanDet = trim((string) ($_POST['alasan_detail'] ?? ''));
+        if ($targetStatus === 'AKTIF') {
+            $alasan = $alasanDet !== '' ? $alasanDet : 'Diaktifkan kembali oleh Admin Provinsi';
+        } else {
+            if ($alasanKat === 'Lainnya') {
+                $alasan = $alasanDet;
+            } elseif ($alasanKat !== '' && $alasanDet !== '') {
+                $alasan = $alasanKat . ' — ' . $alasanDet;
+            } else {
+                $alasan = $alasanKat !== '' ? $alasanKat : $alasanDet;
+            }
+            if ($alasan === '') {
+                flash_set('error', 'Alasan penonaktifan SDM wajib dipilih atau diisi.');
+                redirect(route_url('admin_prov/sdm'));
+            }
+        }
         if ($uid > 0) {
             $stUser = $pdo->prepare("
                 SELECT u.id, u.kabkota_id, u.unsur_sdm, u.status_keanggotaan, p.nama_lengkap, p.jabatan_struktural, p.masa_bakti_selesai
@@ -55,7 +75,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canEdit) {
                 }
                 $pdo->prepare("UPDATE users SET status_keanggotaan = :st WHERE id = :id")
                     ->execute([':st' => $targetStatus, ':id' => $uid]);
-                $alasan = $targetStatus === 'AKTIF' ? 'Diaktifkan oleh Admin Provinsi' : 'Dinonaktifkan oleh Admin Provinsi';
                 $pdo->prepare("INSERT INTO log_status_keanggotaan (user_id, status_lama, status_baru, alasan, changed_by) VALUES (:uid, :sl, :sb, :al, :cb)")
                     ->execute([
                         ':uid' => $uid,
@@ -64,8 +83,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canEdit) {
                         ':al'  => $alasan,
                         ':cb'  => current_user_id(),
                     ]);
-                audit_log('PROV_SDM_STATUS', 'users', (string) $uid, ($uRow['nama_lengkap'] ?: 'Anggota') . ' -> ' . $targetStatus);
-                flash_set('success', 'Status keanggotaan ' . ($uRow['nama_lengkap'] ?: 'anggota') . ' diubah menjadi ' . ($targetStatus === 'AKTIF' ? 'AKTIF' : 'NONAKTIF') . '.');
+                audit_log('PROV_SDM_STATUS', 'users', (string) $uid, ($uRow['nama_lengkap'] ?: 'Anggota') . ' -> ' . $targetStatus . ' (' . $alasan . ')');
+                flash_set('success', 'Status keanggotaan ' . ($uRow['nama_lengkap'] ?: 'anggota') . ' diubah menjadi ' . $targetStatus . ' (' . $alasan . ').');
             }
         }
         redirect(route_url('admin_prov/sdm'));
@@ -299,6 +318,9 @@ require BASE_PATH . '/templates/header_admin.php';
               </td>
               <td class="px-4 py-3">
                 <span :class="r.status_badge_class" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold" x-text="r.status_keanggotaan"></span>
+                <template x-if="r.status_keanggotaan !== 'AKTIF' && r.alasan_status">
+                  <div class="text-[10px] text-slate-500 mt-0.5 max-w-[160px] truncate" :title="r.alasan_status" x-text="r.alasan_status"></div>
+                </template>
               </td>
               <td class="px-4 py-3 text-right whitespace-nowrap">
                 <div class="inline-flex items-center justify-end gap-1">
@@ -317,7 +339,7 @@ require BASE_PATH . '/templates/header_admin.php';
                     </svg>
                   </a>
                   <template x-if="r.status_keanggotaan === 'AKTIF'">
-                    <button type="button" @click="confirmToggleStatus(r.id, r.nama_lengkap, 'TIDAK_AKTIF_ALUMNI')" data-tip="Nonaktifkan SDM" aria-label="Nonaktifkan SDM"
+                    <button type="button" @click="openStatusModal(r.id, r.nama_lengkap, 'nonaktif')" data-tip="Nonaktifkan SDM" aria-label="Nonaktifkan SDM"
                             class="ui-tip w-8 h-8 rounded-lg inline-flex items-center justify-center text-orange-700 bg-orange-50 hover:bg-orange-600 hover:text-white transition">
                       <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
@@ -325,7 +347,7 @@ require BASE_PATH . '/templates/header_admin.php';
                     </button>
                   </template>
                   <template x-if="r.status_keanggotaan !== 'AKTIF'">
-                    <button type="button" @click="confirmToggleStatus(r.id, r.nama_lengkap, 'AKTIF')" data-tip="Aktifkan SDM" aria-label="Aktifkan SDM"
+                    <button type="button" @click="openStatusModal(r.id, r.nama_lengkap, 'aktif')" data-tip="Aktifkan SDM" aria-label="Aktifkan SDM"
                             class="ui-tip w-8 h-8 rounded-lg inline-flex items-center justify-center text-emerald-700 bg-emerald-50 hover:bg-emerald-600 hover:text-white transition">
                       <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -352,12 +374,80 @@ require BASE_PATH . '/templates/header_admin.php';
       <input type="hidden" name="action" value="delete_sdm">
       <input type="hidden" name="id" x-ref="deleteId">
     </form>
-    <form x-ref="toggleStatusForm" method="POST" action="<?= e(route_url('admin_prov/sdm')) ?>" class="hidden">
-      <?= csrf_field() ?>
-      <input type="hidden" name="action" value="toggle_status">
-      <input type="hidden" name="id" x-ref="toggleId">
-      <input type="hidden" name="target_status" x-ref="toggleStatus">
-    </form>
+
+    <!-- Modal Ubah Status SDM (Aktif / Nonaktif + Alasan) -->
+    <div x-show="statusModal.open" x-cloak style="display:none;"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4">
+      <div @click.away="statusModal.open = false" class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-[#011E41]" x-text="statusModal.mode === 'aktif' ? 'Aktifkan Status SDM' : 'Nonaktifkan Status SDM'"></h3>
+            <p class="text-xs text-slate-500 mt-0.5" x-text="statusModal.nama"></p>
+          </div>
+          <button type="button" @click="statusModal.open = false" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+        </div>
+        <form method="POST" action="<?= e(route_url('admin_prov/sdm')) ?>" class="p-5 space-y-3.5 text-xs">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="toggle_status">
+          <input type="hidden" name="id" :value="statusModal.id">
+
+          <template x-if="statusModal.mode === 'nonaktif'">
+            <div class="space-y-3">
+              <div>
+                <label class="block font-semibold text-[#011E41] mb-1">Status Keanggotaan *</label>
+                <select name="target_status" x-model="statusModal.target_status" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">
+                  <option value="TIDAK_AKTIF_ALUMNI">Nonaktif / Alumni (TIDAK_AKTIF_ALUMNI)</option>
+                  <option value="CUTI">Cuti Sementara (CUTI)</option>
+                  <option value="DIBEKUKAN">Dibekukan (DIBEKUKAN)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-[#011E41] mb-1">Alasan Penonaktifan *</label>
+                <select name="alasan_kategori" x-model="statusModal.alasan_kategori" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">
+                  <option value="Meninggal Dunia">Meninggal Dunia</option>
+                  <option value="Ikut Lembaga / Organisasi Lain">Ikut Lembaga / Organisasi Lain</option>
+                  <option value="Pensiun / Purnatugas">Pensiun / Purnatugas</option>
+                  <option value="Pindah Domisili / Keluar Daerah">Pindah Domisili / Keluar Daerah</option>
+                  <option value="Mengundurkan Diri">Mengundurkan Diri</option>
+                  <option value="Masa Bakti / Studi Selesai (Alumni)">Masa Bakti / Studi Selesai (Alumni)</option>
+                  <option value="Cuti / Istirahat Sementara">Cuti / Istirahat Sementara</option>
+                  <option value="Lainnya">Lainnya (tulis keterangan di bawah)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-[#011E41] mb-1">Keterangan Tambahan</label>
+                <input type="text" name="alasan_detail" x-model="statusModal.alasan_detail"
+                       :required="statusModal.alasan_kategori === 'Lainnya'"
+                       placeholder="Detail keterangan (opsional, wajib jika pilih Lainnya)"
+                       class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+              </div>
+            </div>
+          </template>
+
+          <template x-if="statusModal.mode === 'aktif'">
+            <div class="space-y-3">
+              <input type="hidden" name="target_status" value="AKTIF">
+              <input type="hidden" name="alasan_kategori" value="Aktif Kembali">
+              <div>
+                <label class="block font-semibold text-[#011E41] mb-1">Catatan Pengaktifan (Opsional)</label>
+                <input type="text" name="alasan_detail" x-model="statusModal.alasan_detail"
+                       placeholder="Mis. Aktif kembali / SK terbaru"
+                       class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+              </div>
+            </div>
+          </template>
+
+          <div class="pt-2 flex items-center justify-end gap-2">
+            <button type="button" @click="statusModal.open = false"
+                    class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold hover:bg-slate-50">Batal</button>
+            <button type="submit"
+                    :class="statusModal.mode === 'aktif' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-[#EE2436] hover:bg-[#CC1829]'"
+                    class="px-4 py-2 rounded-xl text-white font-bold"
+                    x-text="statusModal.mode === 'aktif' ? 'Simpan & Aktifkan' : 'Simpan & Nonaktifkan'"></button>
+          </div>
+        </form>
+      </div>
+    </div>
     <?php endif; ?>
 
     <!-- Pagination Footer -->
@@ -404,6 +494,7 @@ function sdmTableApp(init) {
     loading: false,
     rows: [],
     meta: { page: 1, total_pages: 1, total_filtered: 0, has_next: false, has_prev: false, first_id: null, last_id: null, query_ms: 0 },
+    statusModal: { open: false, id: 0, nama: '', mode: 'nonaktif', target_status: 'TIDAK_AKTIF_ALUMNI', alasan_kategori: 'Meninggal Dunia', alasan_detail: '' },
 
     setTab(t) {
       this.tab = t;
@@ -430,20 +521,16 @@ function sdmTableApp(init) {
         this.$refs.deleteForm.submit();
       });
     },
-    confirmToggleStatus(id, nama, targetStatus) {
-      const isActivating = targetStatus === 'AKTIF';
-      const msg = isActivating
-        ? 'Aktifkan kembali status keanggotaan "' + nama + '"?'
-        : 'Nonaktifkan status keanggotaan "' + nama + '"? Anggota nonaktif tidak bisa ditugaskan atau dipilih sebagai penandatangan.';
-      window.swalConfirm(msg, {
-        title: isActivating ? 'Aktifkan SDM' : 'Nonaktifkan SDM',
-        confirmText: isActivating ? 'Ya, Aktifkan' : 'Ya, Nonaktifkan'
-      }).then((ok) => {
-        if (!ok) return;
-        this.$refs.toggleId.value = id;
-        this.$refs.toggleStatus.value = targetStatus;
-        this.$refs.toggleStatusForm.submit();
-      });
+    openStatusModal(id, nama, mode) {
+      this.statusModal = {
+        open: true,
+        id: id,
+        nama: nama,
+        mode: mode,
+        target_status: mode === 'aktif' ? 'AKTIF' : 'TIDAK_AKTIF_ALUMNI',
+        alasan_kategori: 'Meninggal Dunia',
+        alasan_detail: '',
+      };
     },
     resetAndLoad() {
       this.page = 1;

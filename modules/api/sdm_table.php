@@ -204,6 +204,26 @@ $detailRoute = ($role === 'admin_kabkota') ? 'admin_kabkota/sdm_detail' : 'admin
 
 $todayStr  = date('Y-m-d');
 $soonLimit = date('Y-m-d', strtotime('+90 days'));
+
+$alasanMap = [];
+$nonAktifIds = [];
+foreach ($rows as $r) {
+    if (($r['status_keanggotaan'] ?? '') !== 'AKTIF') {
+        $nonAktifIds[] = (int) $r['id'];
+    }
+}
+if (!empty($nonAktifIds)) {
+    $inP = implode(',', array_fill(0, count($nonAktifIds), '?'));
+    $stAl = $pdo->prepare("SELECT user_id, alasan FROM log_status_keanggotaan WHERE user_id IN ({$inP}) ORDER BY id DESC");
+    $stAl->execute($nonAktifIds);
+    foreach ($stAl->fetchAll() as $alRow) {
+        $uKey = (int) $alRow['user_id'];
+        if (!isset($alasanMap[$uKey]) && trim((string) ($alRow['alasan'] ?? '')) !== '') {
+            $alasanMap[$uKey] = trim((string) $alRow['alasan']);
+        }
+    }
+}
+
 $formatted = [];
 foreach ($rows as $r) {
     $mbStatus = '';
@@ -230,6 +250,7 @@ foreach ($rows as $r) {
         'masa_bakti_status'  => $mbStatus,
         'status_keanggotaan' => $r['status_keanggotaan'],
         'status_badge_class' => status_badge_class($r['status_keanggotaan']),
+        'alasan_status'      => $alasanMap[(int) $r['id']] ?? null,
         'detail_url'         => route_url($detailRoute, ['id' => (int) $r['id']]),
         'edit_url'           => $canEdit ? route_url($editRoute, ['id' => (int) $r['id']]) : null,
     ];
