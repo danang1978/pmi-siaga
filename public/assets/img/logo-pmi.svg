@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <g fill="#FFFFFF" stroke="#B0B4B9" stroke-width="2.5">
+    <circle cx="60" cy="30" r="22"/>
+    <circle cx="88.5" cy="50.7" r="22"/>
+    <circle cx="77.6" cy="84.3" r="22"/>
+    <circle cx="42.4" cy="84.3" r="22"/>
+    <circle cx="31.5" cy="50.7" r="22"/>
+  </g>
+  <circle cx="60" cy="60" r="32" fill="#FFFFFF"/>
+  <path d="M51 34H69V51H86V69H69V86H51V69H34V51H51V34Z" fill="#DE2018"/>
+</svg>

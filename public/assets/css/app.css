@@ -1,0 +1,107 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --ifrc-red: #EE2436;
+  --ifrc-red-dark: #CC1829;
+  --ifrc-navy: #011E41;
+  --ifrc-navy-mid: #10325A;
+  --canvas: #F4F6F9;
+  --surface-blue: #EEF3F8;
+}
+
+html, body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+.font-mono, code, pre {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* IFRC Deep Navy subtle dot-grid surface */
+.surface-obsidian {
+  background-color: #011E41;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.kta-surface {
+  background-color: #FFFFFF;
+  background-image: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M14 10h4v4h4v4h-4v4h-4v-4h-4v-4h4v-4z' fill='%23EE2436' fill-opacity='0.035'/%3E%3C/svg%3E");
+}
+
+/* Refined focus ring */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid rgba(238, 36, 54, 0.35);
+  outline-offset: 1px;
+}
+
+/* Clean thin scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(1, 30, 65, 0.22);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(1, 30, 65, 0.42);
+}
+
+/* Zebra Table */
+.zebra-table tbody tr:nth-child(odd) {
+  background-color: #FFFFFF;
+}
+.zebra-table tbody tr:nth-child(even) {
+  background-color: #F7F9FC;
+}
+.zebra-table tbody tr:hover {
+  background-color: #EEF3F8;
+}
+
+/* Instant Navy Tooltip (rendered via #ui-floating-tip so overflow-x-auto never clips it) */
+.ui-tip {
+  position: relative;
+}
+#ui-floating-tip {
+  position: fixed;
+  z-index: 9999;
+  background: #011E41;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: 7px;
+  box-shadow: 0 6px 16px rgba(1, 30, 65, 0.28);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+#ui-floating-tip.is-visible {
+  opacity: 1;
+}

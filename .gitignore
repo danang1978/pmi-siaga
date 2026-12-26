@@ -1,0 +1,11 @@
+.env
+/vendor/
+/storage/dompdf_fonts/
+.DS_Store
+Thumbs.db
+*.log
+
+# Keep uploads folder security & structure, ignore user-uploaded files
+/public/uploads/*
+!/public/uploads/.htaccess
+!/public/uploads/*/.gitkeep
