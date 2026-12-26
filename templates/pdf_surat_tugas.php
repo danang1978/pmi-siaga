@@ -24,8 +24,45 @@ $wilayahUnitLabel = $isProv
     ? 'Provinsi Jawa Tengah'
     : trim(str_replace('PMI ', '', (string) ($st['nama_kabkota'] ?? 'Kabupaten/Kota')));
 $stempelBase64 = pmi_stempel_svg_data_uri($wilayahUnitLabel);
-$namaSekretaris = ($st['nama_sekretaris'] ?? '') ?: ($isProv ? 'Sekretaris PMI Provinsi Jawa Tengah' : 'Sekretaris ' . ($st['nama_kabkota'] ?? 'PMI Kab/Kota'));
-$namaKamarkas   = ($st['nama_kepala_markas'] ?? '') ?: ($isProv ? 'Kepala Markas PMI Provinsi Jawa Tengah' : 'Kepala Markas ' . ($st['nama_kabkota'] ?? 'PMI Kab/Kota'));
+$namaSekretaris = trim((string) ($st['nama_sekretaris'] ?? ''));
+if ($namaSekretaris === '' || preg_match('/^sekretaris\s+pmi\b/i', $namaSekretaris)) {
+    $pdoLookup = db();
+    $sqlSek = "
+        SELECT p.nama_lengkap
+        FROM users u
+        INNER JOIN profil_detail p ON p.user_id = u.id
+        WHERE u.status_keanggotaan = 'AKTIF'
+          AND u.unsur_sdm = 'PENGURUS'
+          AND " . ($isProv ? "u.kabkota_id IS NULL" : "u.kabkota_id = :kab") . "
+          AND LOWER(p.jabatan_struktural) LIKE '%sekretaris%'
+          AND (p.masa_bakti_selesai IS NULL OR p.masa_bakti_selesai >= CURDATE())
+        ORDER BY CASE WHEN LOWER(TRIM(p.jabatan_struktural)) = 'sekretaris' THEN 0 ELSE 1 END, p.nama_lengkap ASC
+        LIMIT 1
+    ";
+    $stSek = $pdoLookup->prepare($sqlSek);
+    $stSek->execute($isProv ? [] : [':kab' => (int) ($st['kabkota_id'] ?? 0)]);
+    $foundSek = trim((string) ($stSek->fetchColumn() ?: ''));
+    $namaSekretaris = $foundSek !== '' ? $foundSek : '....................................';
+}
+
+$namaKamarkas = trim((string) ($st['nama_kepala_markas'] ?? ''));
+if ($namaKamarkas === '' || preg_match('/^kepala\s+markas\s+pmi\b/i', $namaKamarkas)) {
+    $pdoLookup = $pdoLookup ?? db();
+    $sqlKm = "
+        SELECT p.nama_lengkap
+        FROM users u
+        INNER JOIN profil_detail p ON p.user_id = u.id
+        WHERE u.status_keanggotaan = 'AKTIF'
+          AND " . ($isProv ? "u.kabkota_id IS NULL" : "u.kabkota_id = :kab") . "
+          AND (LOWER(p.jabatan_struktural) LIKE '%kepala markas%' OR u.role = 'kepala_markas')
+        ORDER BY CASE WHEN LOWER(TRIM(p.jabatan_struktural)) = 'kepala markas' THEN 0 ELSE 1 END, p.nama_lengkap ASC
+        LIMIT 1
+    ";
+    $stKm = $pdoLookup->prepare($sqlKm);
+    $stKm->execute($isProv ? [] : [':kab' => (int) ($st['kabkota_id'] ?? 0)]);
+    $foundKm = trim((string) ($stKm->fetchColumn() ?: ''));
+    $namaKamarkas = $foundKm !== '' ? $foundKm : ($isProv ? 'Kepala Markas PMI Provinsi Jawa Tengah' : 'Kepala Markas ' . ($st['nama_kabkota'] ?? 'PMI Kab/Kota'));
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
