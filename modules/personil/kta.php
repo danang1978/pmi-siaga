@@ -107,8 +107,8 @@ if ($cardType === 'PENGURUS') {
 $qrPayload = (string) ($m['nia'] ?: ($m['nomor_mis'] ?: $m['nik']));
 $qrBase64 = generate_qr_base64($qrPayload, 140);
 $ktaTtdNama = $findSignatory($pdo, $kabId, ['ketua', 'sekretaris']) ?: $ttdNama;
-$ttdQrBase64 = generate_qr_base64("Disahkan: {$ttdNama} (" . rtrim($ttdRole, ',') . " {$wilayahNama}) | NIA: {$qrPayload}", 110);
-$ktaTtdQrBase64 = generate_qr_base64("Disahkan: {$ktaTtdNama} (Ketua {$wilayahNama}) | NIA: {$qrPayload}", 110);
+$ttdQrBase64 = generate_qr_base64("SAH:{$ttdNama}|{$qrPayload}", 160);
+$ktaTtdQrBase64 = generate_qr_base64("SAH:{$ktaTtdNama}|{$qrPayload}", 160);
 $initMode = (($_GET['mode'] ?? '') === 'idcard') ? 'idcard' : 'kta';
 $pmiLogoUrl = get_pmi_logo_url();
 
@@ -204,7 +204,7 @@ require BASE_PATH . '/templates/header_mobile.php';
               </div>
             </div>
             <div class="pt-1">
-              <img src="<?= e($qrBase64) ?>" alt="QR KTA" class="w-11 h-11 border border-slate-200 rounded p-0.5 bg-white">
+              <img src="<?= e($qrBase64) ?>" alt="QR KTA" class="w-11 h-11 bg-white">
             </div>
           </div>
 
@@ -215,7 +215,7 @@ require BASE_PATH . '/templates/header_mobile.php';
               <div class="font-extrabold uppercase truncate">PALANG MERAH INDONESIA</div>
               <div class="font-extrabold uppercase truncate"><?= e($wilayahNama) ?></div>
               <div>Ketua,</div>
-              <img src="<?= e($ktaTtdQrBase64) ?>" alt="QR Pengesahan" class="w-9 h-9 my-0.5 border border-slate-200 rounded p-0.5 bg-white">
+              <img src="<?= e($ktaTtdQrBase64) ?>" alt="QR Pengesahan" class="w-14 h-14 my-0.5 bg-white">
               <div class="font-extrabold text-[#011E41] truncate"><?= e($ktaTtdNama) ?></div>
             </div>
 
@@ -271,7 +271,7 @@ require BASE_PATH . '/templates/header_mobile.php';
 
           <!-- Footer QR + Unsur & Unit/Jabatan -->
           <div class="px-5 pb-5 pt-2 flex items-center gap-3">
-            <img src="<?= e($qrBase64) ?>" alt="QR" class="w-16 h-16 border border-slate-200 rounded-md p-0.5 bg-white shrink-0">
+            <img src="<?= e($qrBase64) ?>" alt="QR" class="w-16 h-16 bg-white shrink-0">
             <div class="min-w-0 leading-tight">
               <div class="text-[17px] font-black text-[#C8102E] tracking-tight uppercase"><?= e($frontRoleTitle) ?></div>
               <div class="text-[11px] font-bold text-[#C8102E] truncate mt-0.5"><?= e($frontLine1) ?></div>
@@ -310,7 +310,7 @@ require BASE_PATH . '/templates/header_mobile.php';
 
           <!-- Footer QR + KORPS SUKARELA / PMR / TSR -->
           <div class="px-5 py-4 flex items-center gap-3 bg-white">
-            <img src="<?= e($qrBase64) ?>" alt="QR" class="w-16 h-16 border border-slate-200 rounded-md p-0.5 bg-white shrink-0">
+            <img src="<?= e($qrBase64) ?>" alt="QR" class="w-16 h-16 bg-white shrink-0">
             <div class="min-w-0 leading-tight">
               <div class="text-[15px] font-black text-[#C8102E] tracking-tight uppercase"><?= e($frontRoleTitle) ?></div>
               <div class="text-[11px] font-bold text-[#C8102E] truncate mt-0.5"><?= e($frontLine1) ?></div>
@@ -380,7 +380,7 @@ require BASE_PATH . '/templates/header_mobile.php';
             <div>Pengurus</div>
             <div class="font-extrabold uppercase"><?= e($wilayahNama) ?></div>
             <div><?= e($ttdRole) ?></div>
-            <img src="<?= e($ttdQrBase64) ?>" alt="QR Pengesahan" class="w-11 h-11 my-1 border border-slate-200 rounded p-0.5 bg-white">
+            <img src="<?= e($ttdQrBase64) ?>" alt="QR Pengesahan" class="w-16 h-16 my-1 bg-white">
             <div class="font-bold text-[#011E41]"><?= e($ttdNama) ?></div>
           </div>
 

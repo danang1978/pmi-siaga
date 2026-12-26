@@ -294,6 +294,7 @@ CALL `_sim_add_idx`('users', 'idx_users_kab_role_unsur_id', '`kabkota_id`, `role
 CALL `_sim_add_idx`('users', 'idx_users_role_status_id', '`role`, `status_keanggotaan`, `id`');
 CALL `_sim_add_idx`('profil_detail', 'idx_profil_nama', '`nama_lengkap`');
 CALL `_sim_add_idx`('penugasan', 'idx_penugasan_tingkat_kab_st_id', '`tingkat`, `kabkota_id`, `status_st`, `id`');
+ALTER TABLE `penugasan` MODIFY COLUMN `status_st` ENUM('DRAFT','MENUNGGU_APPROVAL','TERBIT','SELESAI','DIBATALKAN') NOT NULL DEFAULT 'DRAFT';
 
 -- 6. RBAC Kepala Markas
 INSERT IGNORE INTO `rbac_roles` (`role_key`, `nama_role`, `deskripsi`, `is_system`) VALUES

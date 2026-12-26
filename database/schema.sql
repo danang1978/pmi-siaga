@@ -187,7 +187,7 @@ CREATE TABLE `penugasan` (
   `longitude` DECIMAL(10,7) NULL,
   `radius_meter` INT UNSIGNED NOT NULL DEFAULT 500,
   `deskripsi` TEXT NULL,
-  `status_st` ENUM('DRAFT','MENUNGGU_APPROVAL','TERBIT','SELESAI') NOT NULL DEFAULT 'DRAFT',
+  `status_st` ENUM('DRAFT','MENUNGGU_APPROVAL','TERBIT','SELESAI','DIBATALKAN') NOT NULL DEFAULT 'DRAFT',
   `approved_by` INT UNSIGNED NULL,
   `approved_kamarkas_by` INT UNSIGNED NULL,
   `approved_kamarkas_at` DATETIME NULL,

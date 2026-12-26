@@ -141,8 +141,8 @@ $ktaTtdNama = $findSignatory($pdo, $kabId, ['ketua', 'sekretaris']) ?: $ttdNama;
 
 $qrPayload = (string) ($m['nia'] ?: ($m['nomor_mis'] ?: $m['nik']));
 $qrBase64 = generate_qr_base64($qrPayload, 140);
-$ttdQrBase64 = generate_qr_base64("Disahkan: {$ttdNama} (" . rtrim($ttdRole, ',') . " {$wilayahNama}) | NIA: {$qrPayload}", 110);
-$ktaTtdQrBase64 = generate_qr_base64("Disahkan: {$ktaTtdNama} (Ketua {$wilayahNama}) | NIA: {$qrPayload}", 110);
+$ttdQrBase64 = generate_qr_base64("SAH:{$ttdNama}|{$qrPayload}", 160);
+$ktaTtdQrBase64 = generate_qr_base64("SAH:{$ktaTtdNama}|{$qrPayload}", 160);
 $pmiLogoUrl = get_pmi_logo_url();
 
 $cardW = $jenis === 'KTA' ? '85mm' : '55mm';
@@ -229,7 +229,7 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
                 <div class="flex gap-1"><span class="font-bold">2.</span><span>Pemegang kartu ini bekerja sesuai tugas pokok dan fungsinya berdasarkan Prinsip-Prinsip Dasar Gerakan Palang Merah dan Bulan Sabit Merah Internasional serta UU No. 1 Tahun 2018 Tentang Kepalangmerahan.</span></div>
               </div>
             </div>
-            <div><img src="<?= e($qrBase64) ?>" alt="QR KTA" class="w-9 h-9 border border-slate-200 rounded p-0.5 bg-white"></div>
+            <div><img src="<?= e($qrBase64) ?>" alt="QR KTA" class="w-9 h-9 bg-white"></div>
           </div>
           <div class="col-span-6 flex flex-col justify-between text-[6.5px] leading-[1.24]">
             <div>
@@ -237,7 +237,7 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
               <div class="font-extrabold uppercase truncate">PALANG MERAH INDONESIA</div>
               <div class="font-extrabold uppercase truncate"><?= e($wilayahNama) ?></div>
               <div>Ketua,</div>
-              <img src="<?= e($ktaTtdQrBase64) ?>" alt="QR Pengesahan" class="w-7 h-7 my-0.5 border border-slate-200 rounded p-0.5 bg-white">
+              <img src="<?= e($ktaTtdQrBase64) ?>" alt="QR Pengesahan" class="w-12 h-12 my-0.5 bg-white">
               <div class="font-extrabold text-[#011E41] truncate"><?= e($ktaTtdNama) ?></div>
             </div>
             <div class="border border-slate-400 px-1.5 py-1 italic text-[6px] leading-[1.2] text-slate-700">
@@ -276,7 +276,7 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
             <div class="text-[8.5px] font-semibold text-slate-600 font-mono mt-0.5">NI. <?= e($nomorInduk) ?></div>
           </div>
           <div class="px-3.5 pb-3.5 pt-1 flex items-center gap-2">
-            <img src="<?= e($qrBase64) ?>" alt="QR" class="w-11 h-11 border border-slate-200 rounded p-0.5 bg-white shrink-0">
+            <img src="<?= e($qrBase64) ?>" alt="QR" class="w-11 h-11 bg-white shrink-0">
             <div class="min-w-0 leading-tight">
               <div class="text-[12px] font-black text-[#C8102E] uppercase"><?= e($frontRoleTitle) ?></div>
               <div class="text-[8px] font-bold text-[#C8102E] truncate"><?= e($frontLine1) ?></div>
@@ -304,7 +304,7 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
             </div>
           </div>
           <div class="px-3.5 py-2.5 flex items-center gap-2 bg-white">
-            <img src="<?= e($qrBase64) ?>" alt="QR" class="w-11 h-11 border border-slate-200 rounded p-0.5 bg-white shrink-0">
+            <img src="<?= e($qrBase64) ?>" alt="QR" class="w-11 h-11 bg-white shrink-0">
             <div class="min-w-0 leading-tight">
               <div class="text-[10.5px] font-black text-[#C8102E] uppercase"><?= e($frontRoleTitle) ?></div>
               <div class="text-[8px] font-bold text-[#C8102E] truncate"><?= e($frontLine1) ?></div>
@@ -342,7 +342,7 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
             <div>Pengurus</div>
             <div class="font-extrabold uppercase truncate"><?= e($wilayahNama) ?></div>
             <div><?= e($ttdRole) ?></div>
-            <img src="<?= e($ttdQrBase64) ?>" alt="QR Pengesahan" class="w-8 h-8 my-0.5 border border-slate-200 rounded p-0.5 bg-white">
+            <img src="<?= e($ttdQrBase64) ?>" alt="QR Pengesahan" class="w-14 h-14 my-0.5 bg-white">
             <div class="font-bold text-[#011E41] truncate"><?= e($ttdNama) ?></div>
           </div>
 

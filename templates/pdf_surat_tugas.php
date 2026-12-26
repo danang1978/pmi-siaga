@@ -145,7 +145,7 @@ $namaKamarkas   = ($st['nama_kepala_markas'] ?? '') ?: ($isProv ? 'Kepala Markas
   .approval-box { font-size: 8.5px; color: #334155; background: #F8FAFC; border: 1px solid #CBD5E1; padding: 6px 8px; width: 245px; line-height: 1.3; }
   .ttd-box { text-align: left; width: 245px; padding-left: 20px; line-height: 1.25; }
   .ttd-qr { margin: 4px 0; }
-  .ttd-qr img { width: 78px; height: 78px; border: 1px solid #CBD5E1; padding: 2px; background: #FFFFFF; }
+  .ttd-qr img { width: 78px; height: 78px; border: none; padding: 0; background: #FFFFFF; }
   .qr-note { font-size: 7.5px; color: #64748B; margin-top: 2px; }
 </style>
 </head>

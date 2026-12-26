@@ -72,7 +72,7 @@ function status_badge_class(string $status): string
         'AKTIF', 'TERBIT', 'DISETUJUI', 'DITERIMA_TUJUAN', 'DALAM_RADIUS' => 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 border-transparent',
         'MENUNGGU_VERIFIKASI', 'MENUNGGU_APPROVAL', 'PENGAJUAN'           => 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20 border-transparent',
         'REVISI', 'CUTI', 'PROSES_MUTASI', 'DILEPAS_ASAL'                 => 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20 border-transparent',
-        'DITOLAK', 'DIBEKUKAN', 'LUAR_RADIUS'                             => 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20 border-transparent',
+        'DITOLAK', 'DIBEKUKAN', 'LUAR_RADIUS', 'DIBATALKAN'                 => 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20 border-transparent',
         'SELESAI'                                                         => 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-600/20 border-transparent',
         default                                                           => 'bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-500/20 border-transparent',
     };

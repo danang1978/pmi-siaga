@@ -146,10 +146,12 @@ if (!empty($rows)) {
 
 $canApprove = in_array($role, ['superadmin', 'admin_prov', 'admin_kabkota'], true);
 $pdfRoute   = $isKabkota ? 'admin_kabkota/penugasan_pdf' : 'admin_prov/penugasan_pdf';
+$formRoute  = $isKabkota ? 'admin_kabkota/penugasan_form' : 'admin_prov/penugasan_form';
 
 $formatted = [];
 foreach ($rows as $r) {
     $sid = (int) $r['id'];
+    $st  = (string) $r['status_st'];
     $formatted[] = [
         'id'                 => $sid,
         'nomor_surat'        => $r['nomor_surat'],
@@ -160,12 +162,17 @@ foreach ($rows as $r) {
         'lokasi_nama'        => $r['lokasi_nama'],
         'jml_personil'       => (int) $r['jml_personil'],
         'personil_list'      => $personilBySt[$sid] ?? [],
-        'status_st'          => $r['status_st'],
-        'status_badge_class' => status_badge_class($r['status_st']),
+        'status_st'          => $st,
+        'status_badge_class' => status_badge_class($st),
         'nama_kepala_markas' => $r['nama_kepala_markas'] ?? '-',
         'nama_sekretaris'    => $r['nama_sekretaris'] ?? '-',
-        'can_approve'        => $canApprove && in_array($r['status_st'], ['DRAFT', 'MENUNGGU_APPROVAL'], true),
-        'pdf_url'            => route_url($pdfRoute, ['id' => (int) $r['id']]),
+        'can_approve'        => $canApprove && in_array($st, ['DRAFT', 'MENUNGGU_APPROVAL'], true),
+        'can_edit'           => $canApprove && !in_array($st, ['SELESAI', 'DIBATALKAN'], true),
+        'can_complete'       => $canApprove && $st === 'TERBIT',
+        'can_cancel'         => $canApprove && !in_array($st, ['SELESAI', 'DIBATALKAN'], true),
+        'can_delete'         => $canApprove,
+        'edit_url'           => route_url($formRoute, ['id' => $sid]),
+        'pdf_url'            => route_url($pdfRoute, ['id' => $sid]),
         'qr_url'             => url('cek-st.php?token=' . urlencode($r['qr_token'])),
     ];
 }

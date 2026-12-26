@@ -46,6 +46,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         redirect(route_url('admin_kabkota/penugasan'));
     }
+
+    if ($act === 'complete_st') {
+        $stId = (int) ($_POST['penugasan_id'] ?? 0);
+        $pdo->prepare("UPDATE penugasan SET status_st = 'SELESAI' WHERE id = :id AND kabkota_id = :kab AND tingkat = 'KABKOTA' AND status_st = 'TERBIT'")
+            ->execute([':id' => $stId, ':kab' => $kabkotaId]);
+        audit_log('KABKOTA_ST_COMPLETED', 'penugasan', (string) $stId, "Menandai selesai ST #{$stId}");
+        flash_set('success', 'Surat Tugas ditandai SELESAI. Personil terkait kini dapat menerima penugasan baru.');
+        redirect(route_url('admin_kabkota/penugasan'));
+    }
+
+    if ($act === 'cancel_st') {
+        $stId = (int) ($_POST['penugasan_id'] ?? 0);
+        $pdo->prepare("UPDATE penugasan SET status_st = 'DIBATALKAN' WHERE id = :id AND kabkota_id = :kab AND tingkat = 'KABKOTA' AND status_st NOT IN ('SELESAI','DIBATALKAN')")
+            ->execute([':id' => $stId, ':kab' => $kabkotaId]);
+        audit_log('KABKOTA_ST_CANCELLED', 'penugasan', (string) $stId, "Membatalkan ST #{$stId}");
+        flash_set('warning', 'Surat Tugas berhasil DIBATALKAN. Personil terkait dibebaskan dari penugasan ini.');
+        redirect(route_url('admin_kabkota/penugasan'));
+    }
+
+    if ($act === 'delete_st') {
+        $stId = (int) ($_POST['penugasan_id'] ?? 0);
+        $pdo->prepare("DELETE FROM penugasan WHERE id = :id AND kabkota_id = :kab AND tingkat = 'KABKOTA'")
+            ->execute([':id' => $stId, ':kab' => $kabkotaId]);
+        audit_log('KABKOTA_ST_DELETED', 'penugasan', (string) $stId, "Menghapus ST #{$stId}");
+        flash_set('success', 'Surat Tugas berhasil dihapus permanen.');
+        redirect(route_url('admin_kabkota/penugasan'));
+    }
 }
 
 $pageTitle = 'Penugasan & Surat Tugas Kab/Kota';
@@ -67,6 +94,7 @@ require BASE_PATH . '/templates/header_admin.php';
       <option value="TERBIT">Terbit</option>
       <option value="DRAFT">Draft</option>
       <option value="SELESAI">Selesai</option>
+      <option value="DIBATALKAN">Dibatalkan</option>
     </select>
     <select x-model="per_page" @change="resetAndLoad()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
       <option value="10">10 / halaman</option>
@@ -137,6 +165,7 @@ require BASE_PATH . '/templates/header_admin.php';
                 <option value="MENUNGGU_APPROVAL">MENUNGGU_APPROVAL</option>
                 <option value="TERBIT">TERBIT</option>
                 <option value="SELESAI">SELESAI</option>
+                <option value="DIBATALKAN">DIBATALKAN</option>
               </select>
             </th>
             <th class="px-3 py-2 text-right">
@@ -178,6 +207,33 @@ require BASE_PATH . '/templates/header_admin.php';
                       <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                     </button>
                   </template>
+                  <template x-if="r.can_edit">
+                    <a :href="r.edit_url" data-tip="Edit / Kelola Personil" aria-label="Edit / Kelola Personil"
+                       class="ui-tip w-8 h-8 rounded-lg inline-flex items-center justify-center text-amber-700 bg-amber-50 hover:bg-amber-500 hover:text-white transition">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </a>
+                  </template>
+                  <template x-if="r.can_complete">
+                    <button type="button" @click="confirmStAction('complete_st', r.id, r.nomor_surat, 'Selesaikan Penugasan?', 'Personil pada ST ' + r.nomor_surat + ' akan ditandai selesai dan dapat ditugaskan lagi.', 'Ya, Selesaikan')"
+                            data-tip="Tandai Selesai" aria-label="Tandai Selesai"
+                            class="ui-tip w-8 h-8 rounded-lg inline-flex items-center justify-center text-indigo-700 bg-indigo-50 hover:bg-indigo-600 hover:text-white transition">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </button>
+                  </template>
+                  <template x-if="r.can_cancel">
+                    <button type="button" @click="confirmStAction('cancel_st', r.id, r.nomor_surat, 'Batalkan Surat Tugas?', 'Batalkan ST ' + r.nomor_surat + '? Personil terkait akan dibebaskan dari penugasan ini.', 'Ya, Batalkan')"
+                            data-tip="Batalkan ST" aria-label="Batalkan ST"
+                            class="ui-tip w-8 h-8 rounded-lg inline-flex items-center justify-center text-orange-700 bg-orange-50 hover:bg-orange-600 hover:text-white transition">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+                    </button>
+                  </template>
+                  <template x-if="r.can_delete">
+                    <button type="button" @click="confirmStAction('delete_st', r.id, r.nomor_surat, 'Hapus Surat Tugas?', 'Hapus permanen ST ' + r.nomor_surat + ' beserta daftar personilnya?', 'Ya, Hapus')"
+                            data-tip="Hapus ST" aria-label="Hapus ST"
+                            class="ui-tip w-8 h-8 rounded-lg inline-flex items-center justify-center text-[#EE2436] bg-rose-50 hover:bg-[#EE2436] hover:text-white transition">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                  </template>
                   <a :href="r.pdf_url" target="_blank" data-tip="Cetak PDF ST" aria-label="Cetak PDF ST"
                      class="ui-tip w-8 h-8 rounded-lg inline-flex items-center justify-center text-[#011E41] bg-slate-100 hover:bg-[#011E41] hover:text-white transition">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
@@ -207,6 +263,11 @@ require BASE_PATH . '/templates/header_admin.php';
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="approve_kamarkas">
     <input type="hidden" name="penugasan_id" x-ref="approveId">
+  </form>
+  <form x-ref="actionForm" method="POST" action="<?= e(route_url('admin_kabkota/penugasan')) ?>" class="hidden">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" x-ref="actionType">
+    <input type="hidden" name="penugasan_id" x-ref="actionId">
   </form>
 
   <!-- Modal Daftar Personil Surat Tugas -->
@@ -315,6 +376,14 @@ function penugasanKabTableApp(apiUrl) {
         if (!ok) return;
         this.$refs.approveId.value = id;
         this.$refs.approveForm.submit();
+      });
+    },
+    confirmStAction(action, id, nomor, title, msg, confirmText) {
+      window.swalConfirm(msg, { title: title, icon: 'warning', confirmText: confirmText }).then((ok) => {
+        if (!ok) return;
+        this.$refs.actionType.value = action;
+        this.$refs.actionId.value = id;
+        this.$refs.actionForm.submit();
       });
     },
     async loadData() {
