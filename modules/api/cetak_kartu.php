@@ -139,15 +139,8 @@ if ($cardType === 'PENGURUS') {
 }
 $ktaTtdNama = $findSignatory($pdo, $kabId, ['ketua', 'sekretaris']) ?: $ttdNama;
 
-$qrPayload = json_encode([
-    'ni'      => $nomorInduk,
-    'nik'     => $m['nik'],
-    'nama'    => $m['nama_lengkap'],
-    'unsur'   => $unsur,
-    'wilayah' => $wilayahNama,
-    'status'  => $m['status_keanggotaan'],
-], JSON_UNESCAPED_UNICODE);
-$qrBase64 = generate_qr_base64((string) $qrPayload, 140);
+$qrPayload = (string) ($m['nia'] ?: ($m['nomor_mis'] ?: $m['nik']));
+$qrBase64 = generate_qr_base64($qrPayload, 140);
 $pmiLogoUrl = get_pmi_logo_url();
 
 $cardW = $jenis === 'KTA' ? '85mm' : '55mm';
@@ -199,13 +192,8 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
     <?php if ($jenis === 'KTA'): ?>
       <!-- KTA DEPAN (85x54 mm) -->
       <div class="card-sheet bg-white rounded-xl border border-slate-300 shadow-lg overflow-hidden flex flex-col justify-between relative">
-        <div class="px-4 pt-2.5 pb-1.5 flex items-start justify-end">
-          <div class="flex items-center gap-1.5">
-            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="w-8 h-8 object-contain shrink-0">
-            <div class="text-[9.5px] font-extrabold text-[#1E293B] leading-[1.1]">
-              Palang<br>Merah<br>Indonesia
-            </div>
-          </div>
+        <div class="px-4 pt-2 pb-1 flex items-start justify-end">
+          <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-9 max-w-[135px] object-contain shrink-0">
         </div>
 
         <div class="absolute left-3.5 top-3 w-[60px] h-[68px] border-[2.5px] border-white bg-[#E30613] shadow overflow-hidden z-20 flex items-center justify-center">
@@ -264,16 +252,15 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
       <!-- ID CARD DEPAN (55x85 mm) -->
       <div class="card-sheet bg-white rounded-xl border border-slate-300 shadow-lg overflow-hidden flex flex-col justify-between">
         <?php if ($cardType === 'PEGAWAI' || $cardType === 'PENGURUS'): ?>
-          <div class="pt-3.5 pb-1 px-4 flex items-center justify-center gap-2">
-            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="w-8 h-8 object-contain shrink-0">
-            <div class="text-left font-extrabold text-[#1E293B] text-[9.5px] leading-[1.12]">Palang<br>Merah<br>Indonesia</div>
+          <div class="pt-2.5 pb-1 px-4 flex items-center justify-center">
+            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-9 max-w-[140px] object-contain shrink-0">
           </div>
-          <div class="relative pt-2">
-            <svg viewBox="0 0 330 34" class="w-full h-5 block" preserveAspectRatio="none">
+          <div class="relative pt-0">
+            <svg viewBox="0 0 330 34" class="w-full h-4 block" preserveAspectRatio="none">
               <polygon points="0,8 165,26 0,26" fill="#EE5236"/><polygon points="330,10 165,26 330,26" fill="#F37B5C"/><polygon points="0,24 165,26 330,18 330,34 0,34" fill="#9E0B1C"/>
             </svg>
             <div class="h-16 bg-gradient-to-r from-[#50050E] via-[#8F0A1B] to-[#4A040C]"></div>
-            <div class="absolute left-1/2 -translate-x-1/2 top-2 w-20 h-20 rounded-xl border-[3px] border-[#E30613] bg-white shadow overflow-hidden flex items-center justify-center">
+            <div class="absolute left-1/2 -translate-x-1/2 top-0 w-20 h-20 rounded-xl border-[3px] border-[#E30613] bg-white shadow overflow-hidden flex items-center justify-center">
               <?php if (!empty($m['foto_profil'])): ?>
                 <img src="<?= e(url($m['foto_profil'])) ?>" alt="Pas Foto" class="w-full h-full object-cover">
               <?php else: ?>
@@ -281,7 +268,7 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
               <?php endif; ?>
             </div>
           </div>
-          <div class="pt-5 px-3 text-center">
+          <div class="pt-3.5 px-3 text-center">
             <div class="text-[11px] font-black text-[#1E293B] leading-tight line-clamp-2"><?= e($namaLengkap) ?></div>
             <div class="text-[8.5px] font-semibold text-slate-600 font-mono mt-0.5">NI. <?= e($nomorInduk) ?></div>
           </div>
@@ -297,19 +284,18 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
           <div class="h-2 w-full grid grid-cols-4 shrink-0">
             <div class="bg-[#E30613]"></div><div class="bg-[#EE5236]"></div><div class="bg-[#F38C6B]"></div><div class="bg-[#F9D6C9]"></div>
           </div>
-          <div class="pt-2.5 pb-1 px-4 flex items-center justify-center gap-2">
-            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="w-8 h-8 object-contain shrink-0">
-            <div class="text-left font-extrabold text-[#1E293B] text-[9.5px] leading-[1.12]">Palang<br>Merah<br>Indonesia</div>
+          <div class="pt-2 pb-1 px-4 flex items-center justify-center">
+            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-9 max-w-[140px] object-contain shrink-0">
           </div>
-          <div class="relative flex-1 flex flex-col justify-end">
-            <div class="w-20 h-24 mx-auto border-[3px] border-[#E30613] bg-white shadow overflow-hidden z-10 flex items-center justify-center">
+          <div class="relative">
+            <div class="w-20 h-24 mx-auto border-[3px] border-[#E30613] bg-white shadow overflow-hidden relative z-10 flex items-center justify-center">
               <?php if (!empty($m['foto_profil'])): ?>
                 <img src="<?= e(url($m['foto_profil'])) ?>" alt="Pas Foto" class="w-full h-full object-cover">
               <?php else: ?>
                 <span class="text-2xl font-extrabold text-[#011E41]/30"><?= e(substr($namaLengkap, 0, 1)) ?></span>
               <?php endif; ?>
             </div>
-            <div class="-mt-8 pt-9 pb-2 px-3 bg-gradient-to-r from-[#4A040C] via-[#8F0A1B] to-[#4A040C] text-center text-white">
+            <div class="-mt-7 pt-8 pb-2 px-3 bg-gradient-to-r from-[#4A040C] via-[#8F0A1B] to-[#4A040C] text-center text-white">
               <div class="text-[10px] font-black leading-tight line-clamp-2"><?= e($namaLengkap) ?></div>
               <div class="text-[8px] font-semibold text-rose-100 font-mono mt-0.5">NI. <?= e($nomorInduk) ?></div>
             </div>
@@ -331,11 +317,8 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
           <div class="bg-[#E30613]"></div><div class="bg-[#EE5236]"></div><div class="bg-[#F38C6B]"></div><div class="bg-[#F9D6C9]"></div>
         </div>
         <div class="px-3.5 py-2 flex-1 flex flex-col justify-between text-[#1E293B]">
-          <div class="flex items-center justify-center gap-2">
-            <div class="flex items-center gap-1 shrink-0">
-              <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="w-6 h-6 object-contain">
-              <div class="text-[7px] font-extrabold leading-[1.1]">Palang<br>Merah<br>Indonesia</div>
-            </div>
+          <div class="flex items-center justify-center gap-2.5">
+            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-7 max-w-[95px] object-contain shrink-0">
             <div class="w-[1px] h-6 bg-[#C8102E]"></div>
             <div class="text-[9.5px] font-black text-[#C8102E] leading-[1.1] uppercase"><?= $backTitleTop ?></div>
           </div>

@@ -104,15 +104,8 @@ if ($cardType === 'PENGURUS') {
     $frontLine2 = $unitNama !== '' ? $unitNama : unsur_label($unsur);
 }
 
-$qrPayload = json_encode([
-    'ni'      => $nomorInduk,
-    'nik'     => $m['nik'],
-    'nama'    => $m['nama_lengkap'],
-    'unsur'   => $unsur,
-    'wilayah' => $wilayahNama,
-    'status'  => $m['status_keanggotaan'],
-], JSON_UNESCAPED_UNICODE);
-$qrBase64 = generate_qr_base64((string) $qrPayload, 140);
+$qrPayload = (string) ($m['nia'] ?: ($m['nomor_mis'] ?: $m['nik']));
+$qrBase64 = generate_qr_base64($qrPayload, 140);
 $ktaTtdNama = $findSignatory($pdo, $kabId, ['ketua', 'sekretaris']) ?: $ttdNama;
 $initMode = (($_GET['mode'] ?? '') === 'idcard') ? 'idcard' : 'kta';
 $pmiLogoUrl = get_pmi_logo_url();
@@ -155,13 +148,8 @@ require BASE_PATH . '/templates/header_mobile.php';
       <!-- KTA SISI DEPAN -->
       <div x-show="!flipped" x-transition.opacity.duration.200ms class="w-full h-full bg-white rounded-2xl border border-slate-300 shadow-xl overflow-hidden flex flex-col justify-between relative">
         <!-- Bagian Atas Putih + Logo PMI Kanan Atas -->
-        <div class="px-4 pt-3 pb-2 flex items-start justify-end">
-          <div class="flex items-center gap-2">
-            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="w-9 h-9 object-contain shrink-0">
-            <div class="text-[10.5px] font-extrabold text-[#1E293B] leading-[1.15]">
-              Palang<br>Merah<br>Indonesia
-            </div>
-          </div>
+        <div class="px-4 pt-2.5 pb-1.5 flex items-start justify-end">
+          <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-11 max-w-[165px] object-contain shrink-0">
         </div>
 
         <!-- Foto Kiri (Overlap Strip 4 Warna) -->
@@ -248,25 +236,22 @@ require BASE_PATH . '/templates/header_mobile.php';
       <div x-show="!flipped" x-transition.opacity.duration.200ms class="w-full h-full bg-white rounded-2xl border border-slate-300 shadow-xl overflow-hidden flex flex-col justify-between">
         <?php if ($cardType === 'PEGAWAI' || $cardType === 'PENGURUS'): ?>
           <!-- Header Logo PMI (Pegawai / Pengurus) -->
-          <div class="pt-5 pb-2 px-5 flex items-center justify-center gap-2.5">
-            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="w-11 h-11 object-contain shrink-0">
-            <div class="text-left font-extrabold text-[#1E293B] text-[13px] leading-[1.15]">
-              Palang<br>Merah<br>Indonesia
-            </div>
+          <div class="pt-3 pb-1 px-5 flex items-center justify-center">
+            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-12 max-w-[190px] object-contain shrink-0">
           </div>
 
           <!-- Ribbon Oranye-Merah & Pita Crimson + Foto Membulat -->
-          <div class="relative pt-3">
-            <svg viewBox="0 0 330 34" class="w-full h-7 block" preserveAspectRatio="none">
+          <div class="relative pt-0">
+            <svg viewBox="0 0 330 34" class="w-full h-6 block" preserveAspectRatio="none">
               <polygon points="0,8 165,26 0,26" fill="#EE5236"/>
               <polygon points="330,10 165,26 330,26" fill="#F37B5C"/>
               <polygon points="0,24 165,26 330,18 330,34 0,34" fill="#9E0B1C"/>
             </svg>
-            <div class="h-24 bg-gradient-to-r from-[#50050E] via-[#8F0A1B] to-[#4A040C] relative overflow-hidden">
+            <div class="h-22 bg-gradient-to-r from-[#50050E] via-[#8F0A1B] to-[#4A040C] relative overflow-hidden" style="height:88px;">
               <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(#ffffff 1px, transparent 1px); background-size: 10px 10px;"></div>
             </div>
             <!-- Foto Profil -->
-            <div class="absolute left-1/2 -translate-x-1/2 top-3 w-32 h-32 rounded-2xl border-[4px] border-[#E30613] bg-white shadow-md overflow-hidden flex items-center justify-center">
+            <div class="absolute left-1/2 -translate-x-1/2 top-0 w-28 h-28 rounded-2xl border-[4px] border-[#E30613] bg-white shadow-md overflow-hidden flex items-center justify-center">
               <?php if (!empty($m['foto_profil'])): ?>
                 <img src="<?= e(url($m['foto_profil'])) ?>" alt="Pas Foto" class="w-full h-full object-cover">
               <?php else: ?>
@@ -276,7 +261,7 @@ require BASE_PATH . '/templates/header_mobile.php';
           </div>
 
           <!-- Nama & NI -->
-          <div class="pt-7 px-4 text-center">
+          <div class="pt-4 px-4 text-center">
             <div class="text-[15px] font-black text-[#1E293B] tracking-tight leading-tight line-clamp-2"><?= e($namaLengkap) ?></div>
             <div class="text-[12px] font-semibold text-slate-600 font-mono mt-1">NI. <?= e($nomorInduk) ?></div>
           </div>
@@ -301,23 +286,20 @@ require BASE_PATH . '/templates/header_mobile.php';
           </div>
 
           <!-- Header Logo PMI -->
-          <div class="pt-3.5 pb-1 px-5 flex items-center justify-center gap-2.5">
-            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="w-11 h-11 object-contain shrink-0">
-            <div class="text-left font-extrabold text-[#1E293B] text-[13px] leading-[1.15]">
-              Palang<br>Merah<br>Indonesia
-            </div>
+          <div class="pt-3 pb-1 px-5 flex items-center justify-center">
+            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-12 max-w-[190px] object-contain shrink-0">
           </div>
 
           <!-- Foto Kotak Merah di atas Banner Crimson Nama & NI -->
-          <div class="relative flex-1 flex flex-col justify-end mt-1">
-            <div class="w-32 h-36 mx-auto border-[4px] border-[#E30613] bg-white shadow-md overflow-hidden z-10 flex items-center justify-center">
+          <div class="relative mt-1">
+            <div class="w-28 h-32 mx-auto border-[4px] border-[#E30613] bg-white shadow-md overflow-hidden relative z-10 flex items-center justify-center">
               <?php if (!empty($m['foto_profil'])): ?>
                 <img src="<?= e(url($m['foto_profil'])) ?>" alt="Pas Foto" class="w-full h-full object-cover">
               <?php else: ?>
                 <span class="text-4xl font-extrabold text-[#011E41]/30"><?= e(substr($namaLengkap, 0, 1)) ?></span>
               <?php endif; ?>
             </div>
-            <div class="-mt-12 pt-14 pb-3.5 px-4 bg-gradient-to-r from-[#4A040C] via-[#8F0A1B] to-[#4A040C] text-center text-white relative">
+            <div class="-mt-10 pt-12 pb-3 px-4 bg-gradient-to-r from-[#4A040C] via-[#8F0A1B] to-[#4A040C] text-center text-white relative">
               <div class="text-[14px] font-black tracking-tight leading-tight line-clamp-2"><?= e($namaLengkap) ?></div>
               <div class="text-[11px] font-semibold text-rose-100 font-mono mt-0.5">NI. <?= e($nomorInduk) ?></div>
             </div>
@@ -347,13 +329,8 @@ require BASE_PATH . '/templates/header_mobile.php';
 
         <div class="px-5 py-3 flex-1 flex flex-col justify-between text-[#1E293B]">
           <!-- Header Belakang: Logo | KARTU TANDA ... -->
-          <div class="flex items-center justify-center gap-2.5 pt-1 pb-2">
-            <div class="flex items-center gap-1.5 shrink-0">
-              <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="w-8 h-8 object-contain">
-              <div class="text-[9.5px] font-extrabold leading-[1.1] text-[#1E293B]">
-                Palang<br>Merah<br>Indonesia
-              </div>
-            </div>
+          <div class="flex items-center justify-center gap-3 pt-1 pb-2">
+            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-9 max-w-[120px] object-contain shrink-0">
             <div class="w-[1.5px] h-8 bg-[#C8102E]"></div>
             <div class="text-[13px] font-black text-[#C8102E] leading-[1.15] uppercase">
               <?= $backTitleTop ?>
