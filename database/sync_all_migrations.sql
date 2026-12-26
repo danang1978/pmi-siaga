@@ -245,10 +245,48 @@ CREATE TABLE IF NOT EXISTS `notifikasi_dibaca` (
   CONSTRAINT `fk_notif_read_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `riwayat_cetak_kartu` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `jenis_kartu` ENUM('KTA','IDCARD') NOT NULL,
+  `dicetak_oleh` INT UNSIGNED NULL,
+  `dicetak_pada` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_cetak_user_jenis` (`user_id`, `jenis_kartu`, `dicetak_pada`),
+  CONSTRAINT `fk_cetak_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_cetak_by` FOREIGN KEY (`dicetak_oleh`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- 5. Index performa & kolom tambahan
 CALL `_sim_add_col`('profil_detail', 'kategori_tsr', "ENUM('SIBAT','DDS','LAINNYA') NULL AFTER `profesi_keahlian`");
 CALL `_sim_add_col`('units', 'nomor_induk_unit', "VARCHAR(50) NULL AFTER `kabkota_id`");
 CALL `_sim_add_idx`('units', 'idx_units_niu', '`nomor_induk_unit`');
+
+UPDATE `units` u
+INNER JOIN (
+    SELECT
+        u2.id,
+        CONCAT(
+            IF(CHAR_LENGTH(w.kode_wilayah) >= 2, LEFT(w.kode_wilayah, 2), '33'), '.',
+            IF(CHAR_LENGTH(w.kode_wilayah) >= 4, SUBSTRING(w.kode_wilayah, 3, 2), LPAD(u2.kabkota_id, 2, '0')), '.',
+            CASE u2.jenis_unsur
+                WHEN 'PMR_MULA'   THEN '01'
+                WHEN 'PMR_MADYA'  THEN '02'
+                WHEN 'PMR_WIRA'   THEN '03'
+                WHEN 'KSR_MARKAS' THEN '04'
+                WHEN 'KSR_PT'     THEN '05'
+                WHEN 'TSR'        THEN '06'
+                WHEN 'PEGAWAI'    THEN '07'
+                WHEN 'PENGURUS'   THEN '08'
+                ELSE '99'
+            END, '.',
+            LPAD(ROW_NUMBER() OVER (PARTITION BY u2.kabkota_id, u2.jenis_unsur ORDER BY u2.id ASC), 3, '0')
+        ) AS generated_code
+    FROM `units` u2
+    INNER JOIN `wilayah_kabkota` w ON w.id = u2.kabkota_id
+) seq ON seq.id = u.id
+SET u.nomor_induk_unit = seq.generated_code
+WHERE u.nomor_induk_unit IS NULL OR u.nomor_induk_unit = '' OR u.nomor_induk_unit REGEXP '[A-Za-z]';
 CALL `_sim_add_col`('riwayat_diklat', 'status_verifikasi', "ENUM('MENUNGGU_VERIFIKASI','TERVERIFIKASI','DITOLAK') NOT NULL DEFAULT 'TERVERIFIKASI' AFTER `keterangan`");
 CALL `_sim_add_col`('riwayat_penghargaan', 'status_verifikasi', "ENUM('MENUNGGU_VERIFIKASI','TERVERIFIKASI','DITOLAK') NOT NULL DEFAULT 'TERVERIFIKASI' AFTER `keterangan`");
 CALL `_sim_add_idx`('users', 'idx_users_role_unsur_id', '`role`, `unsur_sdm`, `id`');

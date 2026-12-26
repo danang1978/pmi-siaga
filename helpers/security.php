@@ -202,3 +202,62 @@ function split_keahlian(?string $stored): array
     }
     return ['checked' => $checked, 'lainnya' => implode(', ', $other)];
 }
+
+function unit_tingkatan_code(string $unsur): string
+{
+    return match ($unsur) {
+        'PMR_MULA'   => '01',
+        'PMR_MADYA'  => '02',
+        'PMR_WIRA'   => '03',
+        'KSR_MARKAS' => '04',
+        'KSR_PT'     => '05',
+        'TSR'        => '06',
+        'PEGAWAI'    => '07',
+        'PENGURUS'   => '08',
+        default      => '99',
+    };
+}
+
+function generate_nomor_induk_unit(PDO $pdo, int $kabkotaId, string $unsur, int $excludeUnitId = 0): string
+{
+    $stW = $pdo->prepare("SELECT kode_wilayah FROM wilayah_kabkota WHERE id = :kab LIMIT 1");
+    $stW->execute([':kab' => $kabkotaId]);
+    $kodeWilayah = (string) ($stW->fetchColumn() ?: '');
+
+    $digits = preg_replace('/\D+/', '', $kodeWilayah);
+    $prov   = strlen($digits) >= 2 ? substr($digits, 0, 2) : '33';
+    $kab    = strlen($digits) >= 4 ? substr($digits, 2, 2) : str_pad((string) $kabkotaId, 2, '0', STR_PAD_LEFT);
+    $prefix = "{$prov}.{$kab}." . unit_tingkatan_code($unsur) . '.';
+
+    $sql = "SELECT nomor_induk_unit FROM units WHERE kabkota_id = :kab AND jenis_unsur = :unsur";
+    $params = [':kab' => $kabkotaId, ':unsur' => $unsur];
+    if ($excludeUnitId > 0) {
+        $sql .= " AND id <> :ex";
+        $params[':ex'] = $excludeUnitId;
+    }
+
+    $stU = $pdo->prepare($sql);
+    $stU->execute($params);
+
+    $maxSeq = 0;
+    foreach ($stU->fetchAll(PDO::FETCH_COLUMN) as $existing) {
+        $existing = (string) $existing;
+        if (str_starts_with($existing, $prefix)) {
+            $tail = substr($existing, strlen($prefix));
+            if (ctype_digit($tail)) {
+                $maxSeq = max($maxSeq, (int) $tail);
+            }
+        }
+    }
+
+    return $prefix . str_pad((string) ($maxSeq + 1), 3, '0', STR_PAD_LEFT);
+}
+
+function get_pmi_logo_url(): string
+{
+    $custom = trim((string) (get_system_setting('pmi_logo_path', '') ?? ''));
+    if ($custom !== '' && is_file(BASE_PATH . '/public/' . ltrim($custom, '/'))) {
+        return url($custom);
+    }
+    return url('assets/img/logo-pmi.svg?v=2');
+}

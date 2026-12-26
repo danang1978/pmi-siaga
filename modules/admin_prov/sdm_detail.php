@@ -242,17 +242,51 @@ try {
     // Abaikan jika tabel migrasi belum dijalankan
 }
 
+$riwayatCetakKartu  = [];
+$totalCetakKta      = 0;
+$totalCetakIdcard   = 0;
+try {
+    $sc = $pdo->prepare("
+        SELECT rc.*, pr.nama_lengkap AS nama_pencetak
+        FROM riwayat_cetak_kartu rc
+        LEFT JOIN profil_detail pr ON pr.user_id = rc.dicetak_oleh
+        WHERE rc.user_id = :uid
+        ORDER BY rc.dicetak_pada DESC, rc.id DESC
+    ");
+    $sc->execute([':uid' => $id]);
+    $riwayatCetakKartu = $sc->fetchAll();
+    foreach ($riwayatCetakKartu as $rc) {
+        if ($rc['jenis_kartu'] === 'KTA') {
+            $totalCetakKta++;
+        } else {
+            $totalCetakIdcard++;
+        }
+    }
+} catch (Throwable $e) {
+    // Abaikan jika tabel riwayat_cetak_kartu belum dimigrasi
+}
+
 $pageTitle = 'Detail Anggota: ' . ($m['nama_lengkap'] ?? $m['nik']);
 require BASE_PATH . '/templates/header_admin.php';
 ?>
 <div class="max-w-5xl mx-auto space-y-5">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <a href="<?= e(route_url('admin_prov/sdm')) ?>" class="text-xs font-semibold text-[#011E41] hover:text-[#EE2436]">&larr; Kembali ke Direktori SDM</a>
-    <?php if ($canEdit): ?>
-      <a href="<?= e(route_url('admin_prov/sdm_form', ['id' => $id])) ?>" class="px-4 py-2 rounded-xl bg-[#EE2436] hover:bg-[#CC1829] text-white text-xs font-semibold transition">
-        Edit Biodata Anggota
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="<?= e(route_url('api/cetak_kartu', ['user_id' => $id, 'jenis' => 'KTA'])) ?>" target="_blank"
+         class="px-3.5 py-2 rounded-xl border border-[#011E41] bg-white hover:bg-[#EEF3F8] text-[#011E41] text-xs font-semibold transition">
+        Cetak KTA (<?= $totalCetakKta ?>x)
       </a>
-    <?php endif; ?>
+      <a href="<?= e(route_url('api/cetak_kartu', ['user_id' => $id, 'jenis' => 'IDCARD'])) ?>" target="_blank"
+         class="px-3.5 py-2 rounded-xl border border-[#EE2436] bg-rose-50 hover:bg-rose-100 text-[#C8102E] text-xs font-semibold transition">
+        Cetak ID Card (<?= $totalCetakIdcard ?>x)
+      </a>
+      <?php if ($canEdit): ?>
+        <a href="<?= e(route_url('admin_prov/sdm_form', ['id' => $id])) ?>" class="px-4 py-2 rounded-xl bg-[#EE2436] hover:bg-[#CC1829] text-white text-xs font-semibold transition">
+          Edit Biodata Anggota
+        </a>
+      <?php endif; ?>
+    </div>
   </div>
 
   <!-- Header Kartu Identitas -->
@@ -280,6 +314,41 @@ require BASE_PATH . '/templates/header_admin.php';
         <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">NIA: <strong><?= e($m['nia'] ?: '-') ?></strong></span>
       </div>
     </div>
+  </div>
+
+  <!-- Riwayat Cetak KTA & ID Card -->
+  <div class="bg-white rounded-2xl border border-slate-200/90 overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC]">
+      <div class="text-xs font-extrabold uppercase tracking-wider text-[#011E41]">Riwayat Cetak KTA &amp; ID Card</div>
+      <div class="flex items-center gap-2 text-[11px] font-bold">
+        <span class="px-2.5 py-0.5 rounded-full bg-[#EEF3F8] text-[#011E41]">KTA: <?= $totalCetakKta ?>x</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-rose-50 text-[#C8102E]">ID Card: <?= $totalCetakIdcard ?>x</span>
+      </div>
+    </div>
+    <?php if (!$riwayatCetakKartu): ?>
+      <div class="px-5 py-4 text-xs text-slate-400">Belum pernah dicetak oleh admin.</div>
+    <?php else: ?>
+      <div class="max-h-48 overflow-y-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-50 text-[10px] uppercase text-slate-500 border-b border-slate-200">
+            <tr>
+              <th class="px-5 py-2">Jenis Kartu</th>
+              <th class="px-5 py-2">Tanggal &amp; Jam Cetak</th>
+              <th class="px-5 py-2">Dicetak Oleh</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <?php foreach ($riwayatCetakKartu as $rc): ?>
+              <tr>
+                <td class="px-5 py-2 font-bold <?= $rc['jenis_kartu'] === 'KTA' ? 'text-[#011E41]' : 'text-[#EE2436]' ?>"><?= e($rc['jenis_kartu']) ?></td>
+                <td class="px-5 py-2 font-mono text-slate-700"><?= e(date('d/m/Y H:i', strtotime((string) $rc['dicetak_pada']))) ?> WIB</td>
+                <td class="px-5 py-2 text-slate-600"><?= e($rc['nama_pencetak'] ?: 'Admin PMI') ?></td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
   </div>
 
   <!-- Biodata Grid -->

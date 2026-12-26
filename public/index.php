@@ -69,6 +69,7 @@ $routes = [
     'api/sdm_export'      => BASE_PATH . '/modules/api/sdm_export.php',
     'api/personil_search' => BASE_PATH . '/modules/api/personil_search.php',
     'api/penugasan_table' => BASE_PATH . '/modules/api/penugasan_table.php',
+    'api/cetak_kartu'     => BASE_PATH . '/modules/api/cetak_kartu.php',
     'notifikasi/buka'     => BASE_PATH . '/modules/api/notifikasi_buka.php',
 
     // Superadmin & RBAC

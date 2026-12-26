@@ -10,17 +10,17 @@ INSERT INTO `wilayah_kabkota` (`id`, `kode_wilayah`, `nama_kabkota`, `alamat_mar
 (3, '3372', 'PMI Kota Surakarta', 'Jl. Kolonel Sutarto No. 58, Jebres, Kota Surakarta, Jawa Tengah 57126', NULL, NULL),
 (4, '3302', 'PMI Kabupaten Banyumas', 'Jl. Pekih No. 10, Purwokerto, Kabupaten Banyumas, Jawa Tengah 53115', NULL, NULL);
 
-INSERT INTO `units` (`id`, `kabkota_id`, `nama_unit`, `jenis_unsur`) VALUES
-(1, 1, 'KSR Markas PMI Kota Semarang', 'KSR_MARKAS'),
-(2, 1, 'KSR PMI Unit UNDIP Semarang', 'KSR_PT'),
-(3, 1, 'PMR Wira SMAN 1 Semarang', 'PMR_WIRA'),
-(4, 1, 'TSR Kesehatan & Medis Kota Semarang', 'TSR'),
-(5, 1, 'Markas PMI Kota Semarang (Pegawai)', 'PEGAWAI'),
-(6, 2, 'KSR Markas PMI Kabupaten Demak', 'KSR_MARKAS'),
-(7, 2, 'PMR Wira SMAN 1 Demak', 'PMR_WIRA'),
-(8, 2, 'TSR Siaga Bencana Kabupaten Demak', 'TSR'),
-(9, 3, 'KSR Markas PMI Kota Surakarta', 'KSR_MARKAS'),
-(10, 4, 'KSR Markas PMI Kabupaten Banyumas', 'KSR_MARKAS');
+INSERT INTO `units` (`id`, `kabkota_id`, `nomor_induk_unit`, `nama_unit`, `jenis_unsur`) VALUES
+(1, 1, '33.74.04.001', 'KSR Markas PMI Kota Semarang', 'KSR_MARKAS'),
+(2, 1, '33.74.05.001', 'KSR PMI Unit UNDIP Semarang', 'KSR_PT'),
+(3, 1, '33.74.03.001', 'PMR Wira SMAN 1 Semarang', 'PMR_WIRA'),
+(4, 1, '33.74.06.001', 'TSR Kesehatan & Medis Kota Semarang', 'TSR'),
+(5, 1, '33.74.07.001', 'Markas PMI Kota Semarang (Pegawai)', 'PEGAWAI'),
+(6, 2, '33.21.04.001', 'KSR Markas PMI Kabupaten Demak', 'KSR_MARKAS'),
+(7, 2, '33.21.03.001', 'PMR Wira SMAN 1 Demak', 'PMR_WIRA'),
+(8, 2, '33.21.06.001', 'TSR Siaga Bencana Kabupaten Demak', 'TSR'),
+(9, 3, '33.72.04.001', 'KSR Markas PMI Kota Surakarta', 'KSR_MARKAS'),
+(10, 4, '33.02.04.001', 'KSR Markas PMI Kabupaten Banyumas', 'KSR_MARKAS');
 
 -- Hash bcrypt untuk 'PmiJateng2026!'
 INSERT INTO `users` (`id`, `nik`, `nomor_mis`, `nia`, `email`, `no_wa`, `password`, `must_change_password`, `role`, `kabkota_id`, `unit_id`, `unsur_sdm`, `status_keanggotaan`, `foto_profil`) VALUES
