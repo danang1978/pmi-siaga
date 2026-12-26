@@ -86,6 +86,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ? 'kepala_markas'
         : (($editRow['role'] ?? '') === 'pimpinan' ? 'pimpinan' : 'personil');
 
+    if ($nia === null) {
+        $nia = generate_nia($pdo, $kabkotaId, $tglLahir, (string) ($_POST['kode_wilayah_desa'] ?? ''), $editId);
+    }
+
     $fotoPath = $editRow['foto_profil'] ?? null;
     if (!empty($_FILES['foto_profil']['name'])) {
         $up = upload_file($_FILES['foto_profil'], 'profil', ['image/jpeg', 'image/png', 'image/webp'], 3145728, true, 800, 80);
@@ -381,8 +385,8 @@ require BASE_PATH . '/templates/header_admin.php';
           <input type="text" name="nomor_mis" value="<?= e($editRow['nomor_mis'] ?? '') ?>" placeholder="MIS-..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono">
         </div>
         <div>
-          <label class="block text-xs font-semibold text-[#011E41] mb-1">NIA</label>
-          <input type="text" name="nia" value="<?= e($editRow['nia'] ?? '') ?>" placeholder="NIA-..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono">
+          <label class="block text-xs font-semibold text-[#011E41] mb-1">NIA <span class="font-normal text-slate-400">(Otomatis jika kosong)</span></label>
+          <input type="text" name="nia" value="<?= e($editRow['nia'] ?? '') ?>" placeholder="Kosongkan untuk generate otomatis" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono">
         </div>
         <div>
           <label class="block text-xs font-semibold text-[#011E41] mb-1">Jabatan Organisasi / Unit</label>

@@ -261,3 +261,73 @@ function get_pmi_logo_url(): string
     }
     return url('assets/img/logo-pmi.svg?v=2');
 }
+
+function generate_nia(
+    PDO $pdo,
+    ?int $kabkotaId,
+    ?string $tglLahir = null,
+    ?string $kodeWilayahDesa = null,
+    int $excludeUserId = 0
+): string {
+    // 1. Kode Wilayah 10 digit: PP (2) + KK (2) + KEC (3) + DESA (3)
+    $rawDigits = preg_replace('/\D+/', '', (string) ($kodeWilayahDesa ?? ''));
+    if (strlen($rawDigits) >= 10) {
+        $wilayah10 = substr($rawDigits, 0, 10);
+    } elseif (strlen($rawDigits) >= 4) {
+        $wilayah10 = str_pad(substr($rawDigits, 0, 10), 10, '0', STR_PAD_RIGHT);
+    } else {
+        $kodeKab = '3300';
+        if ($kabkotaId !== null && $kabkotaId > 0) {
+            $stW = $pdo->prepare("SELECT kode_wilayah FROM wilayah_kabkota WHERE id = :kab LIMIT 1");
+            $stW->execute([':kab' => $kabkotaId]);
+            $kw = preg_replace('/\D+/', '', (string) ($stW->fetchColumn() ?: ''));
+            if ($kw !== '') {
+                $kodeKab = str_pad(substr($kw, 0, 4), 4, '0', STR_PAD_RIGHT);
+            }
+        }
+        $wilayah10 = str_pad($kodeKab, 10, '0', STR_PAD_RIGHT);
+    }
+
+    // 2. Tanggal Lahir 8 digit: DDMMYYYY
+    $dob8 = '00000000';
+    if ($tglLahir !== null && trim($tglLahir) !== '') {
+        $ts = strtotime($tglLahir);
+        if ($ts !== false) {
+            $dob8 = date('dmY', $ts);
+        }
+    }
+
+    // 3. Nomor Urut 4 digit per Kab/Kota
+    $sql = "SELECT nia FROM users WHERE " . ($kabkotaId !== null && $kabkotaId > 0 ? "kabkota_id = :kab" : "kabkota_id IS NULL");
+    $params = ($kabkotaId !== null && $kabkotaId > 0) ? [':kab' => $kabkotaId] : [];
+    if ($excludeUserId > 0) {
+        $sql .= " AND id <> :ex";
+        $params[':ex'] = $excludeUserId;
+    }
+
+    $stU = $pdo->prepare($sql);
+    $stU->execute($params);
+    $existingList = $stU->fetchAll(PDO::FETCH_COLUMN);
+
+    $maxSeq = count($existingList);
+    foreach ($existingList as $exNia) {
+        $exDigits = preg_replace('/\D+/', '', (string) $exNia);
+        if (strlen($exDigits) >= 22) {
+            $tail = (int) substr($exDigits, -4);
+            $maxSeq = max($maxSeq, $tail);
+        }
+    }
+
+    $seq = $maxSeq + 1;
+    $chk = $pdo->prepare("SELECT 1 FROM users WHERE nia = :nia LIMIT 1");
+    do {
+        $candidate = $wilayah10 . $dob8 . str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+        $chk->execute([':nia' => $candidate]);
+        if (!$chk->fetchColumn()) {
+            return $candidate;
+        }
+        $seq++;
+    } while ($seq < 99999);
+
+    return $wilayah10 . $dob8 . str_pad((string) random_int(1, 9999), 4, '0', STR_PAD_LEFT);
+}

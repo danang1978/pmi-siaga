@@ -11,6 +11,23 @@ window.initWilayahPicker = function (cfg) {
   if (!provEl || !kabEl || !kecEl || !desaEl) return;
 
   const init = cfg.initial || {};
+  const formEl = provEl.closest('form');
+  let kodeInput = formEl ? formEl.querySelector('input[name="kode_wilayah_desa"]') : null;
+  if (formEl && !kodeInput) {
+    kodeInput = document.createElement('input');
+    kodeInput.type = 'hidden';
+    kodeInput.name = 'kode_wilayah_desa';
+    formEl.appendChild(kodeInput);
+  }
+
+  function syncKodeWilayah() {
+    if (!kodeInput) return;
+    const dId = desaEl.options[desaEl.selectedIndex]?.dataset?.id || '';
+    const kId = kecEl.options[kecEl.selectedIndex]?.dataset?.id || '';
+    const bId = kabEl.options[kabEl.selectedIndex]?.dataset?.id || '';
+    const pId = provEl.options[provEl.selectedIndex]?.dataset?.id || '';
+    kodeInput.value = dId || kId || bId || pId || '';
+  }
   const jatengFallback = [
     'KABUPATEN CILACAP','KABUPATEN BANYUMAS','KABUPATEN PURBALINGGA','KABUPATEN BANJARNEGARA',
     'KABUPATEN KEBUMEN','KABUPATEN PURWOREJO','KABUPATEN WONOSOBO','KABUPATEN MAGELANG',
@@ -58,10 +75,12 @@ window.initWilayahPicker = function (cfg) {
       const rows = await fetchJson(API + '/provinces.json');
       const targetProv = isInit ? (init.prov || 'JAWA TENGAH') : '';
       const matchedId = populate(provEl, rows, '-- Pilih Provinsi --', targetProv);
+      syncKodeWilayah();
       if (matchedId) await loadKab(matchedId, isInit);
     } catch (e) {
       populate(provEl, [{ id: '33', name: 'JAWA TENGAH' }], '-- Pilih Provinsi --', init.prov || 'JAWA TENGAH');
       populate(kabEl, jatengFallback, '-- Pilih Kab/Kota --', init.kab || '');
+      syncKodeWilayah();
     }
   }
 
@@ -69,52 +88,65 @@ window.initWilayahPicker = function (cfg) {
     populate(kabEl, [], 'Memuat Kab/Kota...');
     populate(kecEl, [], '-- Pilih Kecamatan --');
     populate(desaEl, [], '-- Pilih Desa/Kelurahan --');
+    syncKodeWilayah();
     if (!provId) return;
     try {
       const rows = await fetchJson(API + '/regencies/' + provId + '.json');
       const matchedId = populate(kabEl, rows, '-- Pilih Kab/Kota --', isInit ? (init.kab || '') : '');
+      syncKodeWilayah();
       if (matchedId) await loadKec(matchedId, isInit);
     } catch (e) {
       populate(kabEl, jatengFallback, '-- Pilih Kab/Kota --', isInit ? (init.kab || '') : '');
+      syncKodeWilayah();
     }
   }
 
   async function loadKec(kabId, isInit) {
     populate(kecEl, [], 'Memuat Kecamatan...');
     populate(desaEl, [], '-- Pilih Desa/Kelurahan --');
+    syncKodeWilayah();
     if (!kabId) return;
     try {
       const rows = await fetchJson(API + '/districts/' + kabId + '.json');
       const matchedId = populate(kecEl, rows, '-- Pilih Kecamatan --', isInit ? (init.kec || '') : '');
+      syncKodeWilayah();
       if (matchedId) await loadDesa(matchedId, isInit);
     } catch (e) {
       populate(kecEl, [], '-- Pilih Kecamatan --');
+      syncKodeWilayah();
     }
   }
 
   async function loadDesa(kecId, isInit) {
     populate(desaEl, [], 'Memuat Desa/Kelurahan...');
+    syncKodeWilayah();
     if (!kecId) return;
     try {
       const rows = await fetchJson(API + '/villages/' + kecId + '.json');
       populate(desaEl, rows, '-- Pilih Desa/Kelurahan --', isInit ? (init.desa || '') : '');
+      syncKodeWilayah();
     } catch (e) {
       populate(desaEl, [], '-- Pilih Desa/Kelurahan --');
+      syncKodeWilayah();
     }
   }
 
   provEl.addEventListener('change', function () {
     const id = this.options[this.selectedIndex]?.dataset?.id || '';
+    syncKodeWilayah();
     loadKab(id, false);
   });
   kabEl.addEventListener('change', function () {
     const id = this.options[this.selectedIndex]?.dataset?.id || '';
+    syncKodeWilayah();
     loadKec(id, false);
   });
   kecEl.addEventListener('change', function () {
     const id = this.options[this.selectedIndex]?.dataset?.id || '';
+    syncKodeWilayah();
     loadDesa(id, false);
   });
+  desaEl.addEventListener('change', syncKodeWilayah);
 
   loadProv(true);
 };

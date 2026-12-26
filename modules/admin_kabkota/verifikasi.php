@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Pastikan user benar-benar milik Kab/Kota ini
     $chk = $pdo->prepare("
-        SELECT u.id, u.no_wa, u.status_keanggotaan, p.nama_lengkap
+        SELECT u.id, u.no_wa, u.status_keanggotaan, p.nama_lengkap, p.tgl_lahir
         FROM users u
         LEFT JOIN profil_detail p ON p.user_id = u.id
         WHERE u.id = :uid AND u.kabkota_id = :kab AND u.role = 'personil'
@@ -59,6 +59,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($decision === 'approve') {
+        if ($nia === null) {
+            $nia = generate_nia($pdo, $kabkotaId, $target['tgl_lahir'] ?? null, null, $userId);
+        }
         $pdo->beginTransaction();
         try {
             $upd = $pdo->prepare("

@@ -107,6 +107,8 @@ if ($cardType === 'PENGURUS') {
 $qrPayload = (string) ($m['nia'] ?: ($m['nomor_mis'] ?: $m['nik']));
 $qrBase64 = generate_qr_base64($qrPayload, 140);
 $ktaTtdNama = $findSignatory($pdo, $kabId, ['ketua', 'sekretaris']) ?: $ttdNama;
+$ttdQrBase64 = generate_qr_base64("Disahkan: {$ttdNama} (" . rtrim($ttdRole, ',') . " {$wilayahNama}) | NIA: {$qrPayload}", 110);
+$ktaTtdQrBase64 = generate_qr_base64("Disahkan: {$ktaTtdNama} (Ketua {$wilayahNama}) | NIA: {$qrPayload}", 110);
 $initMode = (($_GET['mode'] ?? '') === 'idcard') ? 'idcard' : 'kta';
 $pmiLogoUrl = get_pmi_logo_url();
 
@@ -153,7 +155,7 @@ require BASE_PATH . '/templates/header_mobile.php';
         </div>
 
         <!-- Foto Kiri (Overlap Strip 4 Warna) -->
-        <div class="absolute left-4 top-3.5 w-[70px] h-[78px] border-[3px] border-white bg-[#E30613] shadow-md overflow-hidden z-20 flex items-center justify-center">
+        <div class="absolute left-4 top-3 w-[68px] h-[74px] border-[3px] border-white bg-[#E30613] shadow-md overflow-hidden z-20 flex items-center justify-center">
           <?php if (!empty($m['foto_profil'])): ?>
             <img src="<?= e(url($m['foto_profil'])) ?>" alt="Pas Foto" class="w-full h-full object-cover">
           <?php else: ?>
@@ -169,7 +171,7 @@ require BASE_PATH . '/templates/header_mobile.php';
             <div class="bg-[#F38C6B]"></div>
             <div class="bg-[#F9D6C9]"></div>
           </div>
-          <div class="flex-1 bg-gradient-to-r from-[#5A0610] via-[#9E0B1C] to-[#4A040C] px-4 py-3 flex flex-col justify-end text-white relative overflow-hidden">
+          <div class="flex-1 bg-gradient-to-r from-[#5A0610] via-[#9E0B1C] to-[#4A040C] px-4 pt-6 pb-5 flex flex-col justify-start text-white relative overflow-hidden">
             <div class="absolute inset-0 opacity-15" style="background-image: radial-gradient(#ffffff 1px, transparent 1px); background-size: 9px 9px;"></div>
             <div class="relative z-10">
               <div class="text-[13px] sm:text-[14px] font-black tracking-wide uppercase leading-tight truncate"><?= e($namaLengkap) ?></div>
@@ -213,7 +215,8 @@ require BASE_PATH . '/templates/header_mobile.php';
               <div class="font-extrabold uppercase truncate">PALANG MERAH INDONESIA</div>
               <div class="font-extrabold uppercase truncate"><?= e($wilayahNama) ?></div>
               <div>Ketua,</div>
-              <div class="mt-3 font-extrabold text-[#011E41] truncate"><?= e($ktaTtdNama) ?></div>
+              <img src="<?= e($ktaTtdQrBase64) ?>" alt="QR Pengesahan" class="w-9 h-9 my-0.5 border border-slate-200 rounded p-0.5 bg-white">
+              <div class="font-extrabold text-[#011E41] truncate"><?= e($ktaTtdNama) ?></div>
             </div>
 
             <div class="border border-slate-400 px-2 py-1 italic text-[7px] leading-[1.25] text-slate-700 my-1">
@@ -236,8 +239,8 @@ require BASE_PATH . '/templates/header_mobile.php';
       <div x-show="!flipped" x-transition.opacity.duration.200ms class="w-full h-full bg-white rounded-2xl border border-slate-300 shadow-xl overflow-hidden flex flex-col justify-between">
         <?php if ($cardType === 'PEGAWAI' || $cardType === 'PENGURUS'): ?>
           <!-- Header Logo PMI (Pegawai / Pengurus) -->
-          <div class="pt-3 pb-1 px-5 flex items-center justify-center">
-            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-12 max-w-[190px] object-contain shrink-0">
+          <div class="pt-1 pb-0 px-2 flex items-center justify-center">
+            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="w-[92%] max-w-[300px] h-28 object-contain shrink-0">
           </div>
 
           <!-- Ribbon Oranye-Merah & Pita Crimson + Foto Membulat -->
@@ -286,8 +289,8 @@ require BASE_PATH . '/templates/header_mobile.php';
           </div>
 
           <!-- Header Logo PMI -->
-          <div class="pt-3 pb-1 px-5 flex items-center justify-center">
-            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-12 max-w-[190px] object-contain shrink-0">
+          <div class="pt-1 pb-0 px-2 flex items-center justify-center">
+            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="w-[92%] max-w-[300px] h-28 object-contain shrink-0">
           </div>
 
           <!-- Foto Kotak Merah di atas Banner Crimson Nama & NI -->
@@ -330,8 +333,8 @@ require BASE_PATH . '/templates/header_mobile.php';
         <div class="px-5 py-3 flex-1 flex flex-col justify-between text-[#1E293B]">
           <!-- Header Belakang: Logo | KARTU TANDA ... -->
           <div class="flex items-center justify-center gap-3 pt-1 pb-2">
-            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-9 max-w-[120px] object-contain shrink-0">
-            <div class="w-[1.5px] h-8 bg-[#C8102E]"></div>
+            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-14 max-w-[165px] object-contain shrink-0">
+            <div class="w-[1.5px] h-10 bg-[#C8102E]"></div>
             <div class="text-[13px] font-black text-[#C8102E] leading-[1.15] uppercase">
               <?= $backTitleTop ?>
             </div>
@@ -377,7 +380,8 @@ require BASE_PATH . '/templates/header_mobile.php';
             <div>Pengurus</div>
             <div class="font-extrabold uppercase"><?= e($wilayahNama) ?></div>
             <div><?= e($ttdRole) ?></div>
-            <div class="mt-4 font-bold text-[#011E41]"><?= e($ttdNama) ?></div>
+            <img src="<?= e($ttdQrBase64) ?>" alt="QR Pengesahan" class="w-11 h-11 my-1 border border-slate-200 rounded p-0.5 bg-white">
+            <div class="font-bold text-[#011E41]"><?= e($ttdNama) ?></div>
           </div>
 
           <!-- Kotak PERHATIAN -->

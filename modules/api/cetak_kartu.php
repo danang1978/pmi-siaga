@@ -141,6 +141,8 @@ $ktaTtdNama = $findSignatory($pdo, $kabId, ['ketua', 'sekretaris']) ?: $ttdNama;
 
 $qrPayload = (string) ($m['nia'] ?: ($m['nomor_mis'] ?: $m['nik']));
 $qrBase64 = generate_qr_base64($qrPayload, 140);
+$ttdQrBase64 = generate_qr_base64("Disahkan: {$ttdNama} (" . rtrim($ttdRole, ',') . " {$wilayahNama}) | NIA: {$qrPayload}", 110);
+$ktaTtdQrBase64 = generate_qr_base64("Disahkan: {$ktaTtdNama} (Ketua {$wilayahNama}) | NIA: {$qrPayload}", 110);
 $pmiLogoUrl = get_pmi_logo_url();
 
 $cardW = $jenis === 'KTA' ? '85mm' : '55mm';
@@ -196,7 +198,7 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
           <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-9 max-w-[135px] object-contain shrink-0">
         </div>
 
-        <div class="absolute left-3.5 top-3 w-[60px] h-[68px] border-[2.5px] border-white bg-[#E30613] shadow overflow-hidden z-20 flex items-center justify-center">
+        <div class="absolute left-3.5 top-2.5 w-[58px] h-[64px] border-[2.5px] border-white bg-[#E30613] shadow overflow-hidden z-20 flex items-center justify-center">
           <?php if (!empty($m['foto_profil'])): ?>
             <img src="<?= e(url($m['foto_profil'])) ?>" alt="Pas Foto" class="w-full h-full object-cover">
           <?php else: ?>
@@ -208,7 +210,7 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
           <div class="h-1.5 w-full grid grid-cols-4 shrink-0">
             <div class="bg-[#E30613]"></div><div class="bg-[#EE5236]"></div><div class="bg-[#F38C6B]"></div><div class="bg-[#F9D6C9]"></div>
           </div>
-          <div class="flex-1 bg-gradient-to-r from-[#5A0610] via-[#9E0B1C] to-[#4A040C] px-3.5 py-2.5 flex flex-col justify-end text-white relative">
+          <div class="flex-1 bg-gradient-to-r from-[#5A0610] via-[#9E0B1C] to-[#4A040C] px-3.5 pt-5 pb-4 flex flex-col justify-start text-white relative">
             <div class="text-[11.5px] font-black tracking-wide uppercase leading-tight truncate"><?= e($namaLengkap) ?></div>
             <div class="text-[10px] font-extrabold font-mono tracking-wider text-white/95 mt-0.5 truncate"><?= e($ktaNomorDisplay) ?></div>
           </div>
@@ -235,7 +237,8 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
               <div class="font-extrabold uppercase truncate">PALANG MERAH INDONESIA</div>
               <div class="font-extrabold uppercase truncate"><?= e($wilayahNama) ?></div>
               <div>Ketua,</div>
-              <div class="mt-2.5 font-extrabold text-[#011E41] truncate"><?= e($ktaTtdNama) ?></div>
+              <img src="<?= e($ktaTtdQrBase64) ?>" alt="QR Pengesahan" class="w-7 h-7 my-0.5 border border-slate-200 rounded p-0.5 bg-white">
+              <div class="font-extrabold text-[#011E41] truncate"><?= e($ktaTtdNama) ?></div>
             </div>
             <div class="border border-slate-400 px-1.5 py-1 italic text-[6px] leading-[1.2] text-slate-700">
               Palang Merah Indonesia memohon kepada semua pihak yang berkepentingan untuk memberikan bantuan kepada pemegang Kartu Personel PMI ini.
@@ -252,8 +255,8 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
       <!-- ID CARD DEPAN (55x85 mm) -->
       <div class="card-sheet bg-white rounded-xl border border-slate-300 shadow-lg overflow-hidden flex flex-col justify-between">
         <?php if ($cardType === 'PEGAWAI' || $cardType === 'PENGURUS'): ?>
-          <div class="pt-2.5 pb-1 px-4 flex items-center justify-center">
-            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-9 max-w-[140px] object-contain shrink-0">
+          <div class="pt-1 pb-0 px-2 flex items-center justify-center">
+            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="w-[92%] max-w-[210px] h-24 object-contain shrink-0">
           </div>
           <div class="relative pt-0">
             <svg viewBox="0 0 330 34" class="w-full h-4 block" preserveAspectRatio="none">
@@ -284,8 +287,8 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
           <div class="h-2 w-full grid grid-cols-4 shrink-0">
             <div class="bg-[#E30613]"></div><div class="bg-[#EE5236]"></div><div class="bg-[#F38C6B]"></div><div class="bg-[#F9D6C9]"></div>
           </div>
-          <div class="pt-2 pb-1 px-4 flex items-center justify-center">
-            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-9 max-w-[140px] object-contain shrink-0">
+          <div class="pt-1 pb-0 px-2 flex items-center justify-center">
+            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="w-[92%] max-w-[210px] h-24 object-contain shrink-0">
           </div>
           <div class="relative">
             <div class="w-20 h-24 mx-auto border-[3px] border-[#E30613] bg-white shadow overflow-hidden relative z-10 flex items-center justify-center">
@@ -318,8 +321,8 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
         </div>
         <div class="px-3.5 py-2 flex-1 flex flex-col justify-between text-[#1E293B]">
           <div class="flex items-center justify-center gap-2.5">
-            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-7 max-w-[95px] object-contain shrink-0">
-            <div class="w-[1px] h-6 bg-[#C8102E]"></div>
+            <img src="<?= e($pmiLogoUrl) ?>" alt="PMI" class="h-11 max-w-[130px] object-contain shrink-0">
+            <div class="w-[1px] h-8 bg-[#C8102E]"></div>
             <div class="text-[9.5px] font-black text-[#C8102E] leading-[1.1] uppercase"><?= $backTitleTop ?></div>
           </div>
 
@@ -339,7 +342,8 @@ $cardH = $jenis === 'KTA' ? '54mm' : '85mm';
             <div>Pengurus</div>
             <div class="font-extrabold uppercase truncate"><?= e($wilayahNama) ?></div>
             <div><?= e($ttdRole) ?></div>
-            <div class="mt-2.5 font-bold text-[#011E41] truncate"><?= e($ttdNama) ?></div>
+            <img src="<?= e($ttdQrBase64) ?>" alt="QR Pengesahan" class="w-8 h-8 my-0.5 border border-slate-200 rounded p-0.5 bg-white">
+            <div class="font-bold text-[#011E41] truncate"><?= e($ttdNama) ?></div>
           </div>
 
           <div class="relative border border-[#C8102E] px-2 pt-2 pb-1.5">
