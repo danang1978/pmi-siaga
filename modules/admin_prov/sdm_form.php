@@ -83,6 +83,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect(route_url('admin_prov/sdm_form', $editId > 0 ? ['id' => $editId] : []));
     }
 
+    if ($editId === 0 || ($editRow['status_keanggotaan'] ?? 'AKTIF') === 'AKTIF') {
+        $jabErr = check_unique_jabatan_wilayah($pdo, $kabId > 0 ? $kabId : null, $unsur, $jabatanStruktural, $editId, $masaBakti);
+        if ($jabErr !== null) {
+            flash_set('error', $jabErr);
+            redirect(route_url('admin_prov/sdm_form', $editId > 0 ? ['id' => $editId] : []));
+        }
+    }
+
     $targetRole = ($unsur === 'PEGAWAI' && $jabatanStruktural === 'Kepala Markas')
         ? 'kepala_markas'
         : (($editRow['role'] ?? '') === 'pimpinan' ? 'pimpinan' : 'personil');

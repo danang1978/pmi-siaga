@@ -387,3 +387,75 @@ function pmi_stempel_svg_data_uri(string $wilayahNama, string $bottomLabel = 'PE
 
     return 'data:image/svg+xml;base64,' . base64_encode($svg);
 }
+
+function check_unique_jabatan_wilayah(
+    PDO $pdo,
+    ?int $kabkotaId,
+    string $unsur,
+    ?string $jabatanStruktural,
+    int $excludeUserId = 0,
+    ?string $masaBaktiSelesai = null
+): ?string {
+    $jab = trim((string) $jabatanStruktural);
+    if ($jab === '') {
+        return null;
+    }
+
+    $singleSeatMap = [
+        'PENGURUS' => [
+            'ketua'      => 'Ketua',
+            'sekretaris' => 'Sekretaris',
+            'bendahara'  => 'Bendahara',
+        ],
+        'PEGAWAI' => [
+            'kepala markas' => 'Kepala Markas',
+        ],
+    ];
+
+    $jabLower = mb_strtolower($jab, 'UTF-8');
+    if (!isset($singleSeatMap[$unsur][$jabLower])) {
+        return null;
+    }
+
+    if ($unsur === 'PENGURUS' && $masaBaktiSelesai !== null && $masaBaktiSelesai !== '' && $masaBaktiSelesai < date('Y-m-d')) {
+        return null;
+    }
+
+    $jabLabel = $singleSeatMap[$unsur][$jabLower];
+    $wilCond  = ($kabkotaId === null || $kabkotaId <= 0) ? 'u.kabkota_id IS NULL' : 'u.kabkota_id = :kab';
+    $mbCond   = ($unsur === 'PENGURUS') ? ' AND (p.masa_bakti_selesai IS NULL OR p.masa_bakti_selesai >= CURDATE())' : '';
+    $exCond   = ($excludeUserId > 0) ? ' AND u.id <> :ex' : '';
+
+    $sql = "
+        SELECT u.id, p.nama_lengkap
+        FROM users u
+        INNER JOIN profil_detail p ON p.user_id = u.id
+        WHERE u.status_keanggotaan = 'AKTIF'
+          AND u.unsur_sdm = :unsur
+          AND LOWER(TRIM(p.jabatan_struktural)) = :jab
+          AND {$wilCond}{$mbCond}{$exCond}
+        LIMIT 1
+    ";
+    $params = [
+        ':unsur' => $unsur,
+        ':jab'   => $jabLower,
+    ];
+    if ($kabkotaId !== null && $kabkotaId > 0) {
+        $params[':kab'] = $kabkotaId;
+    }
+    if ($excludeUserId > 0) {
+        $params[':ex'] = $excludeUserId;
+    }
+
+    $st = $pdo->prepare($sql);
+    $st->execute($params);
+    $found = $st->fetch();
+    if ($found) {
+        $holder = trim((string) ($found['nama_lengkap'] ?? ''));
+        return "Jabatan {$jabLabel} aktif di wilayah tersebut sudah ditempati oleh "
+            . ($holder !== '' ? $holder : 'pejabat lain')
+            . '. Nonaktifkan atau ubah jabatan pejabat sebelumnya terlebih dahulu.';
+    }
+
+    return null;
+}

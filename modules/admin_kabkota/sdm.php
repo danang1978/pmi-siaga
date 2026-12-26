@@ -25,6 +25,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         redirect(route_url('admin_kabkota/sdm'));
+    } elseif (($_POST['action'] ?? '') === 'toggle_status') {
+        $uid = (int) ($_POST['id'] ?? 0);
+        $targetStatus = (($_POST['target_status'] ?? '') === 'AKTIF') ? 'AKTIF' : 'TIDAK_AKTIF_ALUMNI';
+        if ($uid > 0) {
+            $stUser = $pdo->prepare("
+                SELECT u.id, u.kabkota_id, u.unsur_sdm, u.status_keanggotaan, p.nama_lengkap, p.jabatan_struktural, p.masa_bakti_selesai
+                FROM users u
+                LEFT JOIN profil_detail p ON p.user_id = u.id
+                WHERE u.id = :id AND u.kabkota_id = :kab AND u.role IN ('personil', 'kepala_markas', 'pimpinan')
+                LIMIT 1
+            ");
+            $stUser->execute([':id' => $uid, ':kab' => $kabkotaId]);
+            $uRow = $stUser->fetch();
+            if ($uRow) {
+                if ($targetStatus === 'AKTIF') {
+                    $jabErr = check_unique_jabatan_wilayah(
+                        $pdo,
+                        $kabkotaId,
+                        (string) $uRow['unsur_sdm'],
+                        $uRow['jabatan_struktural'],
+                        $uid,
+                        $uRow['masa_bakti_selesai']
+                    );
+                    if ($jabErr !== null) {
+                        flash_set('error', $jabErr);
+                        redirect(route_url('admin_kabkota/sdm'));
+                    }
+                }
+                $pdo->prepare("UPDATE users SET status_keanggotaan = :st WHERE id = :id AND kabkota_id = :kab")
+                    ->execute([':st' => $targetStatus, ':id' => $uid, ':kab' => $kabkotaId]);
+                $alasan = $targetStatus === 'AKTIF' ? 'Diaktifkan oleh Admin Kab/Kota' : 'Dinonaktifkan oleh Admin Kab/Kota';
+                $pdo->prepare("INSERT INTO log_status_keanggotaan (user_id, status_lama, status_baru, alasan, changed_by) VALUES (:uid, :sl, :sb, :al, :cb)")
+                    ->execute([
+                        ':uid' => $uid,
+                        ':sl'  => $uRow['status_keanggotaan'],
+                        ':sb'  => $targetStatus,
+                        ':al'  => $alasan,
+                        ':cb'  => current_user_id(),
+                    ]);
+                audit_log('KABKOTA_SDM_STATUS', 'users', (string) $uid, ($uRow['nama_lengkap'] ?: 'Anggota') . ' -> ' . $targetStatus);
+                flash_set('success', 'Status keanggotaan ' . ($uRow['nama_lengkap'] ?: 'anggota') . ' diubah menjadi ' . ($targetStatus === 'AKTIF' ? 'AKTIF' : 'NONAKTIF') . '.');
+            }
+        }
+        redirect(route_url('admin_kabkota/sdm'));
     }
 }
 
@@ -249,6 +293,22 @@ require BASE_PATH . '/templates/header_admin.php';
                       <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                     </svg>
                   </a>
+                  <template x-if="r.status_keanggotaan === 'AKTIF'">
+                    <button type="button" @click="confirmToggleStatus(r.id, r.nama_lengkap, 'TIDAK_AKTIF_ALUMNI')" data-tip="Nonaktifkan SDM" aria-label="Nonaktifkan SDM"
+                            class="ui-tip w-8 h-8 rounded-lg inline-flex items-center justify-center text-orange-700 bg-orange-50 hover:bg-orange-600 hover:text-white transition">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                      </svg>
+                    </button>
+                  </template>
+                  <template x-if="r.status_keanggotaan !== 'AKTIF'">
+                    <button type="button" @click="confirmToggleStatus(r.id, r.nama_lengkap, 'AKTIF')" data-tip="Aktifkan SDM" aria-label="Aktifkan SDM"
+                            class="ui-tip w-8 h-8 rounded-lg inline-flex items-center justify-center text-emerald-700 bg-emerald-50 hover:bg-emerald-600 hover:text-white transition">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                      </svg>
+                    </button>
+                  </template>
                   <button type="button" @click="confirmDelete(r.id, r.nama_lengkap)" data-tip="Hapus Anggota" aria-label="Hapus Anggota"
                           class="ui-tip w-8 h-8 rounded-lg inline-flex items-center justify-center text-[#EE2436] bg-rose-50 hover:bg-[#EE2436] hover:text-white transition">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
@@ -266,6 +326,12 @@ require BASE_PATH . '/templates/header_admin.php';
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="delete_sdm">
       <input type="hidden" name="id" x-ref="deleteId">
+    </form>
+    <form x-ref="toggleStatusForm" method="POST" action="<?= e(route_url('admin_kabkota/sdm')) ?>" class="hidden">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="toggle_status">
+      <input type="hidden" name="id" x-ref="toggleId">
+      <input type="hidden" name="target_status" x-ref="toggleStatus">
     </form>
 
     <!-- Pagination Footer -->
@@ -335,6 +401,21 @@ function sdmKabTableApp(init) {
         if (!ok) return;
         this.$refs.deleteId.value = id;
         this.$refs.deleteForm.submit();
+      });
+    },
+    confirmToggleStatus(id, nama, targetStatus) {
+      const isActivating = targetStatus === 'AKTIF';
+      const msg = isActivating
+        ? 'Aktifkan kembali status keanggotaan "' + nama + '"?'
+        : 'Nonaktifkan status keanggotaan "' + nama + '"? Anggota nonaktif tidak bisa ditugaskan atau dipilih sebagai penandatangan.';
+      window.swalConfirm(msg, {
+        title: isActivating ? 'Aktifkan SDM' : 'Nonaktifkan SDM',
+        confirmText: isActivating ? 'Ya, Aktifkan' : 'Ya, Nonaktifkan'
+      }).then((ok) => {
+        if (!ok) return;
+        this.$refs.toggleId.value = id;
+        this.$refs.toggleStatus.value = targetStatus;
+        this.$refs.toggleStatusForm.submit();
       });
     },
     resetAndLoad() {
