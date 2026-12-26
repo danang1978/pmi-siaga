@@ -16,6 +16,7 @@ function generate_qr_base64(string $text, int $size = 180): string
 
     $qr = new \Endroid\QrCode\QrCode(
         data: $text,
+        errorCorrectionLevel: \Endroid\QrCode\ErrorCorrectionLevel::High,
         size: $size,
         margin: 6
     );

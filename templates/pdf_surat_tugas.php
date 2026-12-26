@@ -23,6 +23,7 @@ $pmiLogo  = pmi_emblem_svg_data_uri();
 $wilayahUnitLabel = $isProv
     ? 'Provinsi Jawa Tengah'
     : trim(str_replace('PMI ', '', (string) ($st['nama_kabkota'] ?? 'Kabupaten/Kota')));
+$stempelBase64 = pmi_stempel_svg_data_uri($wilayahUnitLabel);
 $namaSekretaris = ($st['nama_sekretaris'] ?? '') ?: ($isProv ? 'Sekretaris PMI Provinsi Jawa Tengah' : 'Sekretaris ' . ($st['nama_kabkota'] ?? 'PMI Kab/Kota'));
 $namaKamarkas   = ($st['nama_kepala_markas'] ?? '') ?: ($isProv ? 'Kepala Markas PMI Provinsi Jawa Tengah' : 'Kepala Markas ' . ($st['nama_kabkota'] ?? 'PMI Kab/Kota'));
 ?>
@@ -261,10 +262,11 @@ $namaKamarkas   = ($st['nama_kepala_markas'] ?? '') ?: ($isProv ? 'Kepala Markas
         <div><strong>PALANG MERAH INDONESIA</strong></div>
         <div><?= e($wilayahUnitLabel) ?></div>
         <div>Sekretaris,</div>
-        <div class="ttd-qr">
-          <img src="<?= e($qrBase64) ?>" alt="QR TTD Sekretaris">
-          <div class="qr-note">Ditandatangani secara elektronik (QR Validasi)</div>
+        <div class="ttd-qr" style="position:relative; height:84px; margin:4px 0;">
+          <img src="<?= e($qrBase64) ?>" alt="QR TTD Sekretaris" style="position:absolute; left:0; top:3px; width:78px; height:78px; border:none; padding:0;">
+          <img src="<?= e($stempelBase64) ?>" alt="Stempel PMI" style="position:absolute; left:64px; top:1px; width:82px; height:82px; border:none; padding:0; background:transparent; opacity:0.82;">
         </div>
+        <div class="qr-note">Ditandatangani secara elektronik (QR Validasi)</div>
         <div style="text-decoration:underline; font-weight:bold;"><?= e($namaSekretaris) ?></div>
       </td>
     </tr>
@@ -313,8 +315,9 @@ $namaKamarkas   = ($st['nama_kepala_markas'] ?? '') ?: ($isProv ? 'Kepala Markas
             <div style="margin-top:4px;">Pengurus <strong>PALANG MERAH INDONESIA</strong></div>
             <div><?= e($wilayahUnitLabel) ?></div>
             <div>Sekretaris,</div>
-            <div class="ttd-qr">
-              <img src="<?= e($qrBase64) ?>" alt="QR TTD Sekretaris" style="width:68px; height:68px;">
+            <div class="ttd-qr" style="position:relative; height:74px; margin:4px 0;">
+              <img src="<?= e($qrBase64) ?>" alt="QR TTD Sekretaris" style="position:absolute; left:0; top:3px; width:68px; height:68px; border:none; padding:0;">
+              <img src="<?= e($stempelBase64) ?>" alt="Stempel PMI" style="position:absolute; left:56px; top:1px; width:72px; height:72px; border:none; padding:0; background:transparent; opacity:0.82;">
             </div>
             <div style="text-decoration:underline; font-weight:bold;"><?= e($namaSekretaris) ?></div>
           </td>

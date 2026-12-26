@@ -331,3 +331,59 @@ function generate_nia(
 
     return $wilayah10 . $dob8 . str_pad((string) random_int(1, 9999), 4, '0', STR_PAD_LEFT);
 }
+
+function pmi_stempel_svg_data_uri(string $wilayahNama, string $bottomLabel = 'PENGURUS'): string
+{
+    $topText = trim((string) preg_replace('/^pmi\s+/i', '', trim($wilayahNama)));
+    $topText = mb_strtoupper($topText !== '' ? $topText : 'PROVINSI JAWA TENGAH', 'UTF-8');
+
+    $botText = trim($bottomLabel);
+    $botText = mb_strtoupper($botText !== '' ? $botText : 'PENGURUS', 'UTF-8');
+
+    $topChars = preg_split('//u', $topText, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $topLen = count($topChars);
+    $topFontSize = $topLen <= 18 ? 20 : ($topLen <= 24 ? 18 : 16);
+    $topStep = $topLen > 1 ? min(11.5, 200.0 / ($topLen - 1)) : 0.0;
+    $topStart = -($topStep * ($topLen - 1)) / 2.0;
+
+    $topSvg = '';
+    foreach ($topChars as $i => $ch) {
+        $angle = round($topStart + $i * $topStep, 2);
+        $esc = htmlspecialchars($ch, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $topSvg .= '<text x="120" y="38" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="' . $topFontSize . '" font-weight="bold" fill="#DC0A17" transform="rotate(' . $angle . ' 120 120)">' . $esc . '</text>';
+    }
+
+    $botChars = preg_split('//u', $botText, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $botLen = count($botChars);
+    $botStep = $botLen > 1 ? min(12.5, 110.0 / ($botLen - 1)) : 0.0;
+    $botStart = +($botStep * ($botLen - 1)) / 2.0;
+
+    $botSvg = '';
+    foreach ($botChars as $i => $ch) {
+        $angle = round($botStart - $i * $botStep, 2);
+        $esc = htmlspecialchars($ch, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $botSvg .= '<text x="120" y="214" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" fill="#DC0A17" transform="rotate(' . $angle . ' 120 120)">' . $esc . '</text>';
+    }
+
+    $petals = '';
+    foreach ([-90, -18, 54, 126, 198] as $deg) {
+        $rad = deg2rad($deg);
+        $px = round(120 + 23 * cos($rad), 2);
+        $py = round(120 + 23 * sin($rad), 2);
+        $petals .= '<circle cx="' . $px . '" cy="' . $py . '" r="17.5" fill="#FFFFFF" stroke="#DC0A17" stroke-width="2.5"/>';
+    }
+
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">'
+        . '<circle cx="120" cy="120" r="113" fill="none" stroke="#DC0A17" stroke-width="5.5"/>'
+        . '<circle cx="120" cy="120" r="105" fill="none" stroke="#DC0A17" stroke-width="2"/>'
+        . '<circle cx="120" cy="120" r="68" fill="none" stroke="#DC0A17" stroke-width="3"/>'
+        . $petals
+        . '<circle cx="120" cy="120" r="26" fill="#FFFFFF"/>'
+        . '<rect x="110.5" y="93" width="19" height="54" fill="#DC0A17"/>'
+        . '<rect x="93" y="110.5" width="54" height="19" fill="#DC0A17"/>'
+        . $topSvg
+        . $botSvg
+        . '</svg>';
+
+    return 'data:image/svg+xml;base64,' . base64_encode($svg);
+}

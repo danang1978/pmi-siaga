@@ -111,6 +111,7 @@ $ttdQrBase64 = generate_qr_base64("SAH:{$ttdNama}|{$qrPayload}", 160);
 $ktaTtdQrBase64 = generate_qr_base64("SAH:{$ktaTtdNama}|{$qrPayload}", 160);
 $initMode = (($_GET['mode'] ?? '') === 'idcard') ? 'idcard' : 'kta';
 $pmiLogoUrl = get_pmi_logo_url();
+$stempelBase64 = pmi_stempel_svg_data_uri($wilayahNama);
 
 $pageTitle = 'KTA & ID Card Digital PMI';
 require BASE_PATH . '/templates/header_mobile.php';
@@ -155,7 +156,7 @@ require BASE_PATH . '/templates/header_mobile.php';
         </div>
 
         <!-- Foto Kiri (Overlap Strip 4 Warna) -->
-        <div class="absolute left-4 top-3 w-[68px] h-[74px] border-[3px] border-white bg-[#E30613] shadow-md overflow-hidden z-20 flex items-center justify-center">
+        <div class="absolute left-4 top-2.5 w-[88px] h-[96px] border-[3px] border-white bg-[#E30613] shadow-md overflow-hidden z-20 flex items-center justify-center">
           <?php if (!empty($m['foto_profil'])): ?>
             <img src="<?= e(url($m['foto_profil'])) ?>" alt="Pas Foto" class="w-full h-full object-cover">
           <?php else: ?>
@@ -171,7 +172,7 @@ require BASE_PATH . '/templates/header_mobile.php';
             <div class="bg-[#F38C6B]"></div>
             <div class="bg-[#F9D6C9]"></div>
           </div>
-          <div class="flex-1 bg-gradient-to-r from-[#5A0610] via-[#9E0B1C] to-[#4A040C] px-4 pt-6 pb-5 flex flex-col justify-start text-white relative overflow-hidden">
+          <div class="flex-1 bg-gradient-to-r from-[#5A0610] via-[#9E0B1C] to-[#4A040C] px-4 pt-11 pb-4 flex flex-col justify-start text-white relative overflow-hidden">
             <div class="absolute inset-0 opacity-15" style="background-image: radial-gradient(#ffffff 1px, transparent 1px); background-size: 9px 9px;"></div>
             <div class="relative z-10">
               <div class="text-[13px] sm:text-[14px] font-black tracking-wide uppercase leading-tight truncate"><?= e($namaLengkap) ?></div>
@@ -215,7 +216,10 @@ require BASE_PATH . '/templates/header_mobile.php';
               <div class="font-extrabold uppercase truncate">PALANG MERAH INDONESIA</div>
               <div class="font-extrabold uppercase truncate"><?= e($wilayahNama) ?></div>
               <div>Ketua,</div>
-              <img src="<?= e($ktaTtdQrBase64) ?>" alt="QR Pengesahan" class="w-14 h-14 my-0.5 bg-white">
+              <div class="flex items-center my-0.5">
+                <img src="<?= e($ktaTtdQrBase64) ?>" alt="QR Pengesahan" class="w-14 h-14 bg-white">
+                <img src="<?= e($stempelBase64) ?>" alt="Stempel PMI" class="w-14 h-14 object-contain -ml-3 relative z-10 mix-blend-multiply opacity-80">
+              </div>
               <div class="font-extrabold text-[#011E41] truncate"><?= e($ktaTtdNama) ?></div>
             </div>
 
@@ -380,7 +384,10 @@ require BASE_PATH . '/templates/header_mobile.php';
             <div>Pengurus</div>
             <div class="font-extrabold uppercase"><?= e($wilayahNama) ?></div>
             <div><?= e($ttdRole) ?></div>
-            <img src="<?= e($ttdQrBase64) ?>" alt="QR Pengesahan" class="w-16 h-16 my-1 bg-white">
+            <div class="flex items-center my-1">
+              <img src="<?= e($ttdQrBase64) ?>" alt="QR Pengesahan" class="w-16 h-16 bg-white">
+              <img src="<?= e($stempelBase64) ?>" alt="Stempel PMI" class="w-16 h-16 object-contain -ml-3.5 relative z-10 mix-blend-multiply opacity-80">
+            </div>
             <div class="font-bold text-[#011E41]"><?= e($ttdNama) ?></div>
           </div>
 
