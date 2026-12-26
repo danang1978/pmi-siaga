@@ -6,6 +6,8 @@ if (!defined('APP_BOOTSTRAPPED')) {
     exit('Direct access forbidden');
 }
 
+require_once BASE_PATH . '/helpers/captcha.php';
+
 if (is_logged_in()) {
     redirect(route_url(dashboard_route_for_role((string) current_role())));
 }
@@ -14,10 +16,13 @@ $error = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
-    $identifier = trim((string) ($_POST['identifier'] ?? ''));
-    $password   = (string) ($_POST['password'] ?? '');
+    $identifier   = trim((string) ($_POST['identifier'] ?? ''));
+    $password     = (string) ($_POST['password'] ?? '');
+    $captchaInput = trim((string) ($_POST['captcha'] ?? ''));
 
-    if ($identifier === '' || $password === '') {
+    if ($captchaInput === '' || !verify_captcha_code($captchaInput, 'login')) {
+        $error = 'Kode keamanan (CAPTCHA) salah atau kedaluwarsa. Silakan coba lagi.';
+    } elseif ($identifier === '' || $password === '') {
         $error = 'Masukkan NIK / Nomor MIS / NIA / Email dan Password.';
     } else {
         $stmt = db()->prepare("
@@ -177,6 +182,25 @@ $flashes = flash_get();
           <input id="password" name="password" type="password" required autocomplete="current-password"
                  placeholder="••••••••"
                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-[#011E41] placeholder:text-slate-400 focus:border-[#EE2436] focus:ring-2 focus:ring-[#EE2436]/15 transition">
+        </div>
+
+        <div>
+          <label for="captcha" class="block text-xs font-semibold text-[#011E41] mb-1.5">Kode Keamanan (CAPTCHA)</label>
+          <div class="flex items-center gap-2 mb-2">
+            <img id="captchaImg"
+                 src="<?= e(route_url('captcha/image', ['t' => time()])) ?>"
+                 alt="Kode CAPTCHA"
+                 class="h-12 w-40 rounded-xl border border-slate-300 bg-[#EEF3F8] shrink-0 select-none">
+            <button type="button"
+                    onclick="document.getElementById('captchaImg').src='<?= e(route_url('captcha/image')) ?>&t=' + Date.now();"
+                    class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-[#EEF3F8] text-xs font-semibold text-[#011E41] transition shrink-0"
+                    title="Muat ulang kode">
+              &#8635; Ganti Kode
+            </button>
+          </div>
+          <input id="captcha" name="captcha" type="text" required maxlength="10" autocomplete="off"
+                 placeholder="Masukkan 5 karakter di atas"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-mono uppercase tracking-widest text-[#011E41] placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-400 focus:border-[#EE2436] focus:ring-2 focus:ring-[#EE2436]/15 transition">
         </div>
 
         <button type="submit" class="w-full py-2.5 rounded-xl bg-[#EE2436] hover:bg-[#CC1829] text-white font-semibold text-sm shadow-sm transition">

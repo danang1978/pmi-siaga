@@ -5,6 +5,17 @@ require_once dirname(__DIR__) . '/config/app.php';
 
 $route = trim((string) ($_GET['r'] ?? ''));
 
+// Endpoint SVG CAPTCHA publik (tanpa login)
+if ($route === 'captcha/image') {
+    require_once BASE_PATH . '/helpers/captcha.php';
+    $code = generate_captcha_code('login', 5);
+    header('Content-Type: image/svg+xml; charset=utf-8');
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+    echo render_captcha_svg($code);
+    exit;
+}
+
 // Endpoint JSON publik/internal untuk dropdown Unit berdasarkan Kab/Kota & Unsur
 if ($route === 'api/units') {
     header('Content-Type: application/json; charset=utf-8');
