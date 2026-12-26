@@ -297,9 +297,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$stmtUnits = $pdo->prepare("SELECT id, nama_unit, jenis_unsur FROM units WHERE kabkota_id = :kab ORDER BY nama_unit ASC");
+$stmtUnits = $pdo->prepare("SELECT * FROM units WHERE kabkota_id = :kab ORDER BY nama_unit ASC");
 $stmtUnits->execute([':kab' => $kabkotaId]);
-$units = $stmtUnits->fetchAll();
+$units = array_map(static fn (array $r): array => [
+    'id'               => (int) $r['id'],
+    'nomor_induk_unit' => $r['nomor_induk_unit'] ?? null,
+    'nama_unit'        => (string) $r['nama_unit'],
+    'jenis_unsur'      => (string) $r['jenis_unsur'],
+], $stmtUnits->fetchAll());
 $keahlianSplit = split_keahlian($editRow['profesi_keahlian'] ?? null);
 $jabRaw = (string) ($editRow['jabatan_struktural'] ?? '');
 $jabParts = explode(' - ', $jabRaw, 2);
@@ -676,7 +681,7 @@ require BASE_PATH . '/templates/header_admin.php';
     filtered.forEach(function (u) {
       const opt = document.createElement('option');
       opt.value = u.id;
-      opt.textContent = u.nama_unit;
+      opt.textContent = (u.nomor_induk_unit ? '[' + u.nomor_induk_unit + '] ' : '') + u.nama_unit;
       if (isInitial && Number(u.id) === selectedUnitId) {
         opt.selected = true;
       }
@@ -687,6 +692,13 @@ require BASE_PATH . '/templates/header_admin.php';
   unsurEl.addEventListener('change', function () {
     selectedUnitId = 0;
     syncUnits(false);
+  });
+  unsurEl.addEventListener('input', function () {
+    selectedUnitId = 0;
+    syncUnits(false);
+  });
+  document.addEventListener('alpine:initialized', function () {
+    syncUnits(true);
   });
   syncUnits(true);
 })();

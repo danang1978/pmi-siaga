@@ -677,13 +677,15 @@ require BASE_PATH . '/templates/header_admin.php';
   async function loadProvUnits(isInitial) {
     const kab = kabEl.value;
     const unsur = unsurEl.value;
-    if (!kab || !unsur) {
-      unitEl.innerHTML = '<option value="0">-- Pilih Kab/Kota &amp; Unsur dulu --</option>';
+    if (!kab) {
+      unitEl.innerHTML = '<option value="0">-- Pilih Kab/Kota dulu --</option>';
       return;
     }
     try {
-      const params = new URLSearchParams({ r: 'api/units', kabkota_id: kab, unsur: unsur });
-      const res = await fetch('<?= e(url('index.php')) ?>?' + params.toString());
+      const params = new URLSearchParams({ r: 'api/units', kabkota_id: kab });
+      if (unsur) params.set('unsur', unsur);
+      const res = await fetch('index.php?' + params.toString());
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const rows = await res.json();
       unitEl.innerHTML = '';
       const defOpt = document.createElement('option');
@@ -693,7 +695,7 @@ require BASE_PATH . '/templates/header_admin.php';
       rows.forEach(function (u) {
         const opt = document.createElement('option');
         opt.value = u.id;
-        opt.textContent = u.nama_unit;
+        opt.textContent = (u.nomor_induk_unit ? '[' + u.nomor_induk_unit + '] ' : '') + u.nama_unit;
         if (isInitial && Number(u.id) === selectedUnitId) opt.selected = true;
         unitEl.appendChild(opt);
       });
@@ -703,7 +705,12 @@ require BASE_PATH . '/templates/header_admin.php';
   }
 
   kabEl.addEventListener('change', function () { loadProvUnits(false); });
+  kabEl.addEventListener('input', function () { loadProvUnits(false); });
   unsurEl.addEventListener('change', function () { loadProvUnits(false); });
+  unsurEl.addEventListener('input', function () { loadProvUnits(false); });
+  document.addEventListener('alpine:initialized', function () {
+    if (kabEl.value) loadProvUnits(true);
+  });
   if (kabEl.value) loadProvUnits(true);
 })();
 </script>

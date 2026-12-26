@@ -27,14 +27,24 @@ if ($route === 'api/units') {
         exit;
     }
 
-    if ($unsur !== '') {
-        $stmt = db()->prepare("SELECT id, nomor_induk_unit, nama_unit, jenis_unsur FROM units WHERE kabkota_id = :kab AND jenis_unsur = :unsur ORDER BY nama_unit ASC");
-        $stmt->execute([':kab' => $kabkotaId, ':unsur' => $unsur]);
-    } else {
-        $stmt = db()->prepare("SELECT id, nomor_induk_unit, nama_unit, jenis_unsur FROM units WHERE kabkota_id = :kab ORDER BY nama_unit ASC");
-        $stmt->execute([':kab' => $kabkotaId]);
+    try {
+        if ($unsur !== '') {
+            $stmt = db()->prepare("SELECT * FROM units WHERE kabkota_id = :kab AND jenis_unsur = :unsur ORDER BY nama_unit ASC");
+            $stmt->execute([':kab' => $kabkotaId, ':unsur' => $unsur]);
+        } else {
+            $stmt = db()->prepare("SELECT * FROM units WHERE kabkota_id = :kab ORDER BY nama_unit ASC");
+            $stmt->execute([':kab' => $kabkotaId]);
+        }
+        $rows = array_map(static fn (array $r): array => [
+            'id'               => (int) $r['id'],
+            'nomor_induk_unit' => $r['nomor_induk_unit'] ?? null,
+            'nama_unit'        => (string) $r['nama_unit'],
+            'jenis_unsur'      => (string) $r['jenis_unsur'],
+        ], $stmt->fetchAll());
+        echo json_encode($rows, JSON_UNESCAPED_UNICODE);
+    } catch (Throwable $e) {
+        echo json_encode([]);
     }
-    echo json_encode($stmt->fetchAll(), JSON_UNESCAPED_UNICODE);
     exit;
 }
 

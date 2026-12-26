@@ -298,14 +298,16 @@ $flashes = flash_get();
   async function loadUnits() {
     const kab = kabEl.value;
     const unsur = unsurEl.value;
-    if (!kab || !unsur) {
-      unitEl.innerHTML = '<option value="">-- Pilih Kab/Kota &amp; Unsur terlebih dahulu --</option>';
+    if (!kab) {
+      unitEl.innerHTML = '<option value="">-- Pilih Kab/Kota terlebih dahulu --</option>';
       return;
     }
     unitEl.innerHTML = '<option value="">Memuat unit...</option>';
     try {
-      const params = new URLSearchParams({ r: 'api/units', kabkota_id: kab, unsur: unsur });
-      const res = await fetch('<?= e(url('index.php')) ?>?' + params.toString());
+      const params = new URLSearchParams({ r: 'api/units', kabkota_id: kab });
+      if (unsur) params.set('unsur', unsur);
+      const res = await fetch('index.php?' + params.toString());
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const rows = await res.json();
       unitEl.innerHTML = '';
       const defOpt = document.createElement('option');
@@ -315,7 +317,7 @@ $flashes = flash_get();
       rows.forEach(function (u) {
         const opt = document.createElement('option');
         opt.value = u.id;
-        opt.textContent = u.nama_unit;
+        opt.textContent = (u.nomor_induk_unit ? '[' + u.nomor_induk_unit + '] ' : '') + u.nama_unit;
         unitEl.appendChild(opt);
       });
     } catch (err) {
@@ -324,7 +326,13 @@ $flashes = flash_get();
   }
 
   kabEl.addEventListener('change', loadUnits);
+  kabEl.addEventListener('input', loadUnits);
   unsurEl.addEventListener('change', loadUnits);
+  unsurEl.addEventListener('input', loadUnits);
+  document.addEventListener('alpine:initialized', function () {
+    if (kabEl.value) loadUnits();
+  });
+  if (kabEl.value) loadUnits();
 })();
 </script>
 <script src="<?= e(url('assets/js/wilayah_picker.js')) ?>"></script>
